@@ -269,3 +269,7 @@
 ## Combined muscle selection
 - [x] Add up to two independently refined muscle groups with balanced normal-volume sessions and unchanged safety/equipment/priority rules.
 - [x] All 648 tests pass, preview build OK; signed-in Chest + Back and Chest + Biceps created/named, exact focus and prescriptions read back through admin preview. Phone/desktop refined selection inspected. Two new test workouts saved; no existing workouts, logs or health answers changed. Member view stopped at the existing health waiver, which was not accepted on behalf of the member. Insufficient-equipment live refusal was blocked by the existing daily generation cap; unit capacity checks pass. Normal grouped/alternating Reps & Sets only, not paired supersets. Generation-cap removal remains outside this request; publish required.
+
+## Optional pictures and efficient bulk workout documents
+- [x] Add picture choice to individual/selected/all Word and PDF controls; compress images and prepare/release one workout at a time without the old text-size cutoff.
+- [x] Actual signed-in phone-sized browser downloaded all 583 workouts in Word/PDF both with and without pictures, plus individual photo PDF; no browser errors. Both Word files have identical text and 583 headings; photo Word has 584 embedded images, 16.9 MB; PDF 23 MB. All 652 tests pass, preview build OK. Full photo collections take about four minutes here; physical phone delivery unverified, publish required. No records changed.

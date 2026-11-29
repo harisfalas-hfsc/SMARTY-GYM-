@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import type { WorkoutRow } from "@/components/workout/WorkoutDisplay";
 import { difficultyLabel } from "./workout/spec";
 import { EXERCISE_TOKEN_RE } from "./workout/tokens";
@@ -14,13 +15,13 @@ export function workoutDocumentParts(w: WorkoutRow) {
   ].filter(part => Boolean(part.html));
 }
 
-export async function prepareWorkoutDocument(w: WorkoutRow, embed = createAssetEmbedder()) {
+export async function prepareWorkoutDocument(w: WorkoutRow, embed = createAssetEmbedder(), includePictures = true) {
   const host = document.createElement("article");
   host.style.cssText = `${exportTheme()};width:680px;padding:28px;background:var(--card);color:var(--foreground);font:15px/1.65 Arial,sans-serif;box-sizing:border-box`;
   const creator = String(w.created_by ?? "").startsWith("smarty:") ? "HARIS FALAS" : "user_name" in w && typeof w.user_name === "string" ? w.user_name : "User";
   const meta = [w.category, w.format, w.serial ? `#${w.serial}` : null].filter(Boolean).join(" · ");
   host.innerHTML = `<p style="color:var(--primary);font-weight:bold">SMARTYGYM · ${escapeHtml(meta)}</p><h1 style="font-size:30px;line-height:1.2">${escapeHtml(w.name)}</h1>${w.focus ? `<p>${escapeHtml(w.focus)}</p>` : ""}<p>${escapeHtml([w.difficulty_label ?? difficultyLabel(w.difficulty_stars), w.duration_label ?? `${w.duration_min} min`, w.location, w.equipment?.join(", ") || "bodyweight"].filter(Boolean).join(" · "))}</p><p style="border:1px solid var(--border);border-radius:8px;padding:12px">Created by <strong>${escapeHtml(creator)}</strong></p>`;
-  if (w.image_url) {
+  if (includePictures && w.image_url) {
     const image = document.createElement("img");
     image.src = await embed(w.image_url);
     image.alt = `${w.name} cover`;
@@ -30,7 +31,8 @@ export async function prepareWorkoutDocument(w: WorkoutRow, embed = createAssetE
   for (const part of workoutDocumentParts(w)) {
     const section = document.createElement("section");
     section.style.cssText = "margin-top:20px;border-top:1px solid var(--border);padding-top:16px";
-    const html = await embeddedHtml(part.html, embed);
+    const source = includePictures ? part.html : DOMPurify.sanitize(part.html ?? "", { FORBID_TAGS: ["img", "picture", "source"] });
+    const html = await embeddedHtml(source, embed);
     section.innerHTML = `${part.title ? `<h2>${escapeHtml(part.title)}</h2>` : ""}${html.replace(new RegExp(EXERCISE_TOKEN_RE.source, "g"), (_match, _id, name: string) => `<strong>${escapeHtml(name)}</strong>`)}`;
     host.append(section);
   }
@@ -55,7 +57,7 @@ function tokenColor(token: string) {
   return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3).map(c => c.toString(16).padStart(2, "0")).join("");
 }
 
-async function imagePng(image: HTMLImageElement) {
+async function imageJpeg(image: HTMLImageElement) {
   await image.decode();
   const width = Math.min(624, image.naturalWidth);
   const height = image.alt.endsWith(" cover") ? 208 : Math.round(width * image.naturalHeight / image.naturalWidth);
@@ -64,11 +66,13 @@ async function imagePng(image: HTMLImageElement) {
   if (!context) throw new Error("A workout picture could not be prepared.");
   const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
   context.drawImage(image, (width - image.naturalWidth * scale) / 2, (height - image.naturalHeight * scale) / 2, image.naturalWidth * scale, image.naturalHeight * scale);
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("A workout picture could not be embedded.")), "image/png"));
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("A workout picture could not be embedded.")), "image/jpeg", 0.82));
   return { data: new Uint8Array(await blob.arrayBuffer()), width, height };
 }
 
-export async function workoutWordDocument(hosts: HTMLElement[]): Promise<Blob> {
+type DocumentHosts = HTMLElement[] | AsyncIterable<HTMLElement>;
+
+export async function workoutWordDocument(hosts: DocumentHosts, report: (message: string) => void = () => {}, cancelled: () => boolean = () => false): Promise<Blob> {
   const { Document, Packer, Paragraph, TextRun, ExternalHyperlink, ImageRun, HeadingLevel, LevelFormat, AlignmentType, Footer, PageNumber } = await import("docx");
   const ink = tokenColor("document-ink"), accent = tokenColor("brand-blue"), paper = tokenColor("document-paper");
   const children: InstanceType<typeof Paragraph>[] = [];
@@ -87,8 +91,8 @@ export async function workoutWordDocument(hosts: HTMLElement[]): Promise<Blob> {
       }
       const images = child instanceof HTMLImageElement ? [child] : Array.from(child.querySelectorAll("img"));
       for (const image of images) {
-        const png = await imagePng(image);
-        children.push(new Paragraph({ children: [new ImageRun({ type: "png", ...png, transformation: { width: png.width, height: png.height }, altText: { title: image.alt, description: image.alt, name: image.alt } })], spacing: { after: 180 } }));
+        const png = await imageJpeg(image);
+        children.push(new Paragraph({ children: [new ImageRun({ type: "jpg", ...png, transformation: { width: png.width, height: png.height }, altText: { title: image.alt, description: image.alt, name: image.alt } })], spacing: { after: 180 } }));
       }
       if (!child.textContent?.trim()) continue;
       const heading = child.tagName === "H1" ? HeadingLevel.HEADING_1 : child.tagName === "H2" ? HeadingLevel.HEADING_2 : child.tagName === "H3" ? HeadingLevel.HEADING_3 : undefined;
@@ -96,9 +100,13 @@ export async function workoutWordDocument(hosts: HTMLElement[]): Promise<Blob> {
       children.push(new Paragraph({ children: content, ...(heading ? { heading } : {}), ...(child.tagName === "LI" && list ? { numbering: { reference: list, level: 0 } } : {}), spacing: { before: heading ? 200 : 60, after: 120 } }));
     }
   };
-  for (const [index, host] of hosts.entries()) {
-    if (index) children.push(new Paragraph({ pageBreakBefore: true }));
+  let index = 0;
+  for await (const host of hosts) {
+    if (cancelled()) throw new Error("Download cancelled.");
+    report(`Creating Word · workout ${++index}…`);
+    if (index > 1) children.push(new Paragraph({ pageBreakBefore: true }));
     await walk(host);
+    await new Promise(resolve => setTimeout(resolve, 0));
   }
   const doc = new Document({
     background: { color: paper },
@@ -106,7 +114,8 @@ export async function workoutWordDocument(hosts: HTMLElement[]): Promise<Blob> {
     numbering: { config: ["bullets", "numbers"].map(reference => ({ reference, levels: [{ level: 0, format: reference === "bullets" ? LevelFormat.BULLET : LevelFormat.DECIMAL, text: reference === "bullets" ? "•" : "%1.", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 500, hanging: 250 } } } }] })) },
     sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 800, bottom: 800, left: 800, right: 800 } } }, footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "SMARTYGYM · smartygym.com · ", color: ink }), new TextRun({ children: [PageNumber.CURRENT], color: ink })] })] }) }, children }],
   });
-  return Packer.toBlob(doc);
+  report("Finishing Word document…");
+  return withExportDeadline(Packer.toBlob(doc), "Word preparation stopped. Please retry.", 120_000);
 }
 
 type DocumentRun = { text: string; bold: boolean; link?: string };
@@ -150,7 +159,7 @@ function documentBlocks(host: HTMLElement): DocumentBlock[] {
   return blocks;
 }
 
-export async function nativePdfDocument(hosts: HTMLElement[], report: (message: string) => void = () => {}, cancelled: () => boolean = () => false, collection = "Workouts"): Promise<Blob> {
+export async function nativePdfDocument(hosts: DocumentHosts, report: (message: string) => void = () => {}, cancelled: () => boolean = () => false, collection = "Workouts", count = Array.isArray(hosts) ? hosts.length : 0): Promise<Blob> {
   const { jsPDF } = await withExportDeadline(import("jspdf"), "PDF tools took too long to load. Please retry.");
   const loadFont = async (name: string) => {
     const response = await fetch(`/fonts/workout-document-${name}.ttf`);
@@ -164,24 +173,25 @@ export async function nativePdfDocument(hosts: HTMLElement[], report: (message: 
   const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
   pdf.addFileToVFS("Document-Regular.ttf", regular); pdf.addFont("Document-Regular.ttf", "Document", "normal");
   pdf.addFileToVFS("Document-Bold.ttf", bold); pdf.addFont("Document-Bold.ttf", "Document", "bold");
-  pdf.setProperties({ title: hosts.length === 1 ? hosts[0]?.querySelector("h1")?.textContent ?? `SmartyGym ${collection}` : `SmartyGym ${collection}`, author: "SMARTYGYM", creator: "SMARTYGYM" });
+  pdf.setProperties({ title: Array.isArray(hosts) && hosts.length === 1 ? hosts[0]?.querySelector("h1")?.textContent ?? `SmartyGym ${collection}` : `SmartyGym ${collection}`, author: "SMARTYGYM", creator: "SMARTYGYM" });
   const ink = tokenColor("document-ink"), accent = tokenColor("brand-blue"), muted = tokenColor("document-muted"), line = tokenColor("document-line");
   const left = 16, right = 194, bottom = 276;
   let y = 18;
   const newPage = () => { pdf.addPage(); y = 18; };
   const ensure = (height: number) => { if (y + height > bottom) newPage(); };
-  for (const [workoutIndex, host] of hosts.entries()) {
+  let workoutIndex = 0;
+  for await (const host of hosts) {
     if (cancelled()) throw new Error("Download cancelled.");
     if (workoutIndex) newPage();
-    report(`Creating PDF · ${collection.toLowerCase()} ${workoutIndex + 1} of ${hosts.length}…`);
+    report(`Creating PDF · ${collection.toLowerCase()} ${++workoutIndex}${count ? ` of ${count}` : ""}…`);
     const blocks = documentBlocks(host);
     for (const block of blocks) {
       if (cancelled()) throw new Error("Download cancelled.");
       if (block.kind === "image") {
-        const png = await imagePng(block.image);
+        const png = await imageJpeg(block.image);
         const width = right - left, height = Math.min(100, width * png.height / png.width);
         ensure(height + 6);
-        pdf.addImage(png.data, "PNG", left, y, width, height); y += height + 7;
+        pdf.addImage(png.data, "JPEG", left, y, width, height); y += height + 7;
         continue;
       }
       const size = block.level === 1 ? 22 : block.level ? 13 : 10;
@@ -215,6 +225,7 @@ export async function nativePdfDocument(hosts: HTMLElement[], report: (message: 
       }
       y += lineHeight + (block.level ? 3 : 2.5);
     }
+    await new Promise(resolve => setTimeout(resolve, 0));
   }
   for (let index = 1; index <= pdf.getNumberOfPages(); index++) {
     pdf.setPage(index); pdf.setDrawColor(`#${line}`); pdf.line(left, 284, right, 284);
