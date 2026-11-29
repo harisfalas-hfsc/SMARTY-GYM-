@@ -80,6 +80,8 @@ export function AdminCronTab() {
   const [problemsBusy, setProblemsBusy] = useState(false);
   const [filter, setFilter] = useState<"all" | CronChannel | "instant">("all");
   const [expandedRuns, setExpandedRuns] = useState<Record<string, boolean>>({});
+  const [problemsOpen, setProblemsOpen] = useState(false);
+  const [openJobs, setOpenJobs] = useState<Record<string, boolean>>({});
 
   const [definitions, setDefinitions] = useState<CronJobDefinition[] | null>(null);
   const [configs, setConfigs] = useState<Record<string, CronJobConfig>>({});
@@ -291,10 +293,36 @@ export function AdminCronTab() {
         <div className="rounded-2xl border border-coach-line bg-card p-3 text-sm">{message}</div>
       ) : null}
 
-      <div className="space-y-3 rounded-2xl border border-coach-line bg-card p-4">
-        <div className="flex items-center gap-2 text-sm font-bold">
-          <AlertTriangle className="h-4 w-4 text-primary" /> Latest problems
-        </div>
+      <div className="space-y-3 rounded-2xl border border-coach-line bg-card p-3">
+        <button
+          type="button"
+          aria-expanded={problemsOpen}
+          onClick={() => setProblemsOpen((o) => !o)}
+          className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left text-sm font-bold"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-primary" />
+            <span className="truncate">Latest problems</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            {(() => {
+              const open = problems.filter((p) => !p.resolved_at).length;
+              return (
+                <span
+                  className={
+                    open
+                      ? "rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground"
+                      : "rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground"
+                  }
+                >
+                  {open ? `${open} unhandled` : "All clear"}
+                </span>
+              );
+            })()}
+            <ChevronDown className={`h-4 w-4 transition-transform ${problemsOpen ? "rotate-180" : ""}`} />
+          </span>
+        </button>
+        {problemsOpen ? (<>
         <div className="flex flex-wrap gap-2">
           <Button
             size="sm"
@@ -351,7 +379,7 @@ export function AdminCronTab() {
             No problems recorded. Every problem here was also emailed to you.
           </p>
         ) : (
-          <ul className="space-y-2 text-sm">
+          <ul className="max-h-80 space-y-2 overflow-y-auto pr-2 text-sm">
             {problems.map((p) => (
               <li
                 key={p.id}
@@ -378,6 +406,7 @@ export function AdminCronTab() {
             ))}
           </ul>
         )}
+        </>) : null}
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter jobs">
@@ -397,6 +426,19 @@ export function AdminCronTab() {
         ))}
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => setOpenJobs(Object.fromEntries(definitions.map((d) => [d.key, true])))}
+        >
+          Expand all
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpenJobs({})}>
+          Collapse all
+        </Button>
+      </div>
+
       {definitions
         .filter((d) => filter === "all" || (filter === "instant" ? d.instant : d.channels.includes(filter)))
         .map((def) => {
@@ -406,12 +448,53 @@ export function AdminCronTab() {
         const minute = config?.minute ?? def.defaults.minute;
         const allJobRuns = runs.filter((r) => r.job_key === def.key);
         const jobRuns = allJobRuns.slice(0, expandedRuns[def.key] ? 30 : 10);
+        const jobOpen = !!openJobs[def.key];
+        const lastRun = allJobRuns[0];
+        const when = def.instant
+          ? "Instant"
+          : def.timeEditable
+            ? def.hourOnly
+              ? `${pad(hour)}:00`
+              : `${pad(hour)}:${pad(minute)}`
+            : "Automatic";
 
         return (
-          <div key={def.key} className="space-y-4 rounded-2xl border border-coach-line bg-card p-4">
-            <div className="flex items-start justify-between gap-3">
+          <div key={def.key} className={`rounded-2xl border border-coach-line bg-card ${jobOpen ? "space-y-4 p-4" : "px-3 py-2"}`}>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <button
+                type="button"
+                aria-expanded={jobOpen}
+                onClick={() => setOpenJobs((prev) => ({ ...prev, [def.key]: !prev[def.key] }))}
+                className="min-w-0 text-left"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${jobOpen ? "rotate-180" : ""}`} />
+                  <span className="truncate text-sm font-extrabold sm:text-base">{def.label}</span>
+                  {lastRun && lastRun.status === "failed" ? (
+                    <XCircle className="h-4 w-4 shrink-0 text-red-500" aria-label="Last run failed" />
+                  ) : null}
+                </span>
+                <span className="mt-0.5 block truncate pl-6 text-xs text-muted-foreground">
+                  {when}
+                  {lastRun ? ` · last ${formatDateTime(lastRun.ran_at)}` : ""}
+                </span>
+              </button>
+              <div className="flex shrink-0 items-center gap-2 rounded-xl border border-coach-line px-2 py-1">
+                <span className="text-xs font-extrabold uppercase tracking-wider">
+                  {enabled ? "ON" : "OFF"}
+                </span>
+                <Switch
+                  checked={enabled}
+                  disabled={busy === def.key}
+                  onCheckedChange={(v) => void patch(def.key, { enabled: v })}
+                  aria-label={`${def.label} on or off`}
+                  className="h-8 w-14 data-[state=unchecked]:bg-muted [&>span]:h-6 [&>span]:w-6 [&>span]:bg-primary [&>span]:data-[state=checked]:translate-x-6"
+                />
+              </div>
+            </div>
+            {jobOpen ? (<>
+            <div>
               <div>
-                <h3 className="text-base font-extrabold">{def.label}</h3>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {def.instant ? (
                     <span className="rounded-full border border-primary px-2 py-0.5 text-xs font-semibold text-primary">
@@ -425,18 +508,6 @@ export function AdminCronTab() {
                   ))}
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{def.description}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2 rounded-xl border border-coach-line px-2 py-1.5">
-                <span className="text-xs font-extrabold uppercase tracking-wider">
-                  {enabled ? "ON" : "OFF"}
-                </span>
-                <Switch
-                  checked={enabled}
-                  disabled={busy === def.key}
-                  onCheckedChange={(v) => void patch(def.key, { enabled: v })}
-                  aria-label={`${def.label} on or off`}
-                  className="h-8 w-14 data-[state=unchecked]:bg-muted [&>span]:h-6 [&>span]:w-6 [&>span]:bg-primary [&>span]:data-[state=checked]:translate-x-6"
-                />
               </div>
             </div>
 
@@ -763,6 +834,7 @@ export function AdminCronTab() {
                 </Button>
               ) : null}
             </div>
+            </>) : null}
           </div>
         );
       })}
