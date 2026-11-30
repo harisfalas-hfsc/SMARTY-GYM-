@@ -107,3 +107,12 @@ describe("two-muscle combinations", () => {
     expect(combined.main.some((e) => matchesMuscleSelection(e, { focus: "SHOULDERS", muscle: "" }))).toBe(true);
   });
 });
+describe("two specific muscles inside one broad focus", () => {
+  it("parses Upper Body chest + shoulders, chest + biceps, and Lower Body quads + glutes", async () => {
+    const { parseCombinedFocus, combinedFocus } = await import("../muscle-spread");
+    expect(parseCombinedFocus(combinedFocus([{ focus: "UPPER BODY", muscle: "chest" }, { focus: "UPPER BODY", muscle: "shoulders" }]))).toEqual([{ focus: "CHEST", muscle: "" }, { focus: "SHOULDERS", muscle: "" }]);
+    expect(parseCombinedFocus("CHEST + BICEPS")).toEqual([{ focus: "CHEST", muscle: "" }, { focus: "ARMS", muscle: "biceps" }]);
+    expect(parseCombinedFocus("QUADS + GLUTES")).toEqual([{ focus: "LEGS", muscle: "quads" }, { focus: "LEGS", muscle: "glutes" }]);
+    expect(parseCombinedFocus("GLUTES + HAMSTRINGS")).toHaveLength(2);
+  });
+});

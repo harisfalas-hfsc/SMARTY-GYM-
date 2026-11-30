@@ -160,6 +160,8 @@ function CoachPage() {
   const [focus, setFocus] = useState<string>("");
   const [muscle, setMuscle] = useState<string>("");
   const [selections, setSelections] = useState<MuscleSelection[]>([]);
+  // Second specific muscle inside one broad focus (e.g. Upper Body → Chest + Shoulders); sent as a two-target combination.
+  const [pairMuscle, setPairMuscle] = useState<string>("");
   function toggleFocus(id: string) {
     const current = selections.length ? selections : focus ? [{ focus, muscle }] : [];
     const next = current.some((s) => s.focus === id)
@@ -168,6 +170,7 @@ function CoachPage() {
         ? [{ focus: id, muscle: "" }]
         : current.length < 2 ? [...current, { focus: id, muscle: "" }] : current;
     setSelections(next);
+    setPairMuscle("");
     setFocus(next[0]?.focus ?? "");
     setMuscle(next[0]?.muscle ?? "");
   }
@@ -288,8 +291,8 @@ function CoachPage() {
     if (busy || wodMode) return;
     const request = {
       goal,
-      ...(showFocus ? { focus: selections.length === 2 ? combinedFocus(selections) : focus } : {}),
-      ...(showFocus && selections.length < 2 && muscle && muscleOptions.some((m) => m.id === muscle) ? { muscle } : {}),
+      ...(showFocus ? { focus: selections.length === 2 ? combinedFocus(selections) : selections.length < 2 && muscle && pairMuscle ? combinedFocus([{ focus, muscle }, { focus, muscle: pairMuscle }]) : focus } : {}),
+      ...(showFocus && selections.length < 2 && !pairMuscle && muscle && muscleOptions.some((m) => m.id === muscle) ? { muscle } : {}),
 
       mood,
       minutes: minutes ?? undefined,
@@ -590,17 +593,32 @@ function CoachPage() {
             </Grid>
             {selections.map((selection, index) => {
               const options = SPECIFIC_MUSCLES[selection.focus] ?? [];
+              const single = selections.length === 1;
+              const isActive = (id: string) => selection.muscle === id || (single && pairMuscle === id);
               const setSpecific = (id: string) => {
+                if (single) {
+                  const first = selection.muscle;
+                  let a = first, b = pairMuscle;
+                  if (!id) { a = ""; b = ""; }
+                  else if (id === first) { a = b; b = ""; }
+                  else if (id === b) b = "";
+                  else if (!first) a = id;
+                  else b = id;
+                  setPairMuscle(b);
+                  setSelections((prev) => prev.map((s, at) => at === index ? { ...s, muscle: a } : s));
+                  setMuscle(a);
+                  return;
+                }
                 setSelections((prev) => prev.map((s, at) => at === index ? { ...s, muscle: id } : s));
                 if (index === 0) setMuscle(id);
               };
               return options.length ? (
               <div key={selection.focus} className="mt-4">
-                <p className="mb-2 text-sm text-muted-foreground">{BODY_FOCUS.find((f) => f.id === selection.focus)?.label} — specific muscle (optional)</p>
+                <p className="mb-2 text-sm text-muted-foreground">{BODY_FOCUS.find((f) => f.id === selection.focus)?.label} — specific muscle (optional{single ? ", up to two" : ""})</p>
                 <Grid>
-                  <Chip active={!selection.muscle} onClick={() => setSpecific("")}>All muscles</Chip>
+                  <Chip active={!selection.muscle && !(single && pairMuscle)} onClick={() => setSpecific("")}>All muscles</Chip>
                   {options.map((m) => (
-                    <Chip key={m.id} active={selection.muscle === m.id} onClick={() => setSpecific(m.id)}>
+                    <Chip key={m.id} active={isActive(m.id)} onClick={() => setSpecific(m.id)}>
                       {m.label}
                     </Chip>
                   ))}
