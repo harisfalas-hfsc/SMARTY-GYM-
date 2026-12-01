@@ -1,6 +1,5 @@
 import DOMPurify from "dompurify";
 import { blobDataUrl } from "./exercise-card-export";
-import type { OfflineAsset, OfflineArchiveStore } from "./offline-archive-storage";
 
 export const escapeHtml = (text: string) => text.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
 export const safeJson = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
@@ -62,13 +61,9 @@ export async function embeddedHtml(html: string | null, embed: (src: string) => 
 }
 
 export type HtmlExportFile = { name: string; html: string };
-export async function packageHtmlFiles(files: HtmlExportFile[], name: string, assets?: ReadonlyMap<string, OfflineAsset>, progress?: (percent: number) => void, store?: OfflineArchiveStore) {
+export async function packageHtmlFiles(files: HtmlExportFile[], name: string, progress?: (percent: number) => void) {
   if (!files.length) throw new Error("Select at least one item.");
-  if (assets) {
-    const { offlineArchive } = await import("./offline-archive-storage");
-    return offlineArchive(files, assets, name, progress, store);
-  }
-  if (files.length === 1 && !assets) return { blob: new Blob([files[0].html], { type: "text/html;charset=utf-8" }), filename: files[0].name };
+  if (files.length === 1) return { blob: new Blob([files[0].html], { type: "text/html;charset=utf-8" }), filename: files[0].name };
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   files.forEach((file, index) => zip.file(`${String(index + 1).padStart(3, "0")}-${file.name}`, file.html));

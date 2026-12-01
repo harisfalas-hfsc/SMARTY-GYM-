@@ -5,16 +5,19 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { createAssetEmbedder, packageHtmlFiles, type HtmlExportFile } from "@/lib/standalone-html";
 import { deliverExerciseFile } from "@/lib/exercise-card-export";
 import { withExportDeadline, withExportProgress } from "@/lib/export-timing";
-import { createOfflineAssets } from "@/lib/offline-html-assets";
-import { createOfflineArchiveStore } from "@/lib/offline-archive-storage";
+import { createSelfContainedEmbedder } from "@/lib/offline-html-assets";
+import { createHtmlArchiveWriter, createOfflineArchiveStore } from "@/lib/offline-archive-storage";
 
 /** Linked files point pictures at permanent smartygym.com addresses instead of embedding them. */
 export const LINKED_MEDIA_ORIGIN = "https://smartygym.com";
 export const linkedMedia = (src: string) => Promise.resolve(src.startsWith("data:") ? src : new URL(src, LINKED_MEDIA_ORIGIN).href);
 
+/** When emit is given, write each file with it (one at a time) instead of returning it. */
+export type HtmlEmit = (file: HtmlExportFile) => Promise<void>;
+
 export function HtmlDownloadButton({ count, disabled, load, filename, label = "Download HTML", allowLinked = false }: {
   count: number; disabled?: boolean; filename: string; label?: string; allowLinked?: boolean;
-  load: (report: (message: string) => void, embed: (src: string) => Promise<string>, cancelled: () => boolean, linked: boolean) => Promise<HtmlExportFile[]>;
+  load: (report: (message: string) => void, embed: (src: string) => Promise<string>, cancelled: () => boolean, linked: boolean, emit?: HtmlEmit) => Promise<HtmlExportFile[]>;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,29 +33,46 @@ export function HtmlDownloadButton({ count, disabled, load, filename, label = "D
     const run = ++generation.current;
     setChoosing(false); setOpen(true); setBusy(true); setReady(null); setError(null); setStatus("Preparing HTML…");
     release();
-    const store = !linked && allowLinked && count > 1 ? await createOfflineArchiveStore() : null;
+    // Offline batches: every workout is its own self-contained HTML, written into the ZIP one by one.
+    const streaming = !linked && allowLinked && count > 1;
+    const store = streaming ? await createOfflineArchiveStore() : null;
+    let archive: Awaited<ReturnType<typeof createHtmlArchiveWriter>> | null = null;
     let retained = false;
     try {
       const fetchAsset = createAssetEmbedder();
       const cancelled = () => run !== generation.current;
-      const offline = !linked && allowLinked && count > 1 ? createOfflineAssets(cancelled, store ?? undefined) : null;
+      const offline = streaming ? createSelfContainedEmbedder(cancelled, store ?? undefined) : null;
       const embed = Object.assign(linked ? linkedMedia : (src: string) => withExportDeadline((offline?.embed ?? fetchAsset)(src), "A picture took too long to download. Please retry.", 20_000), offline ? { cover: (src: string) => withExportDeadline(offline.embedCover(src), "A cover took too long to prepare. Please retry.", 20_000) } : {});
+      archive = streaming ? await createHtmlArchiveWriter(filename, store ?? undefined) : null;
+      const writer = archive;
+      const emit: HtmlEmit | undefined = writer ? async file => { if (cancelled()) throw new Error("Download cancelled."); await writer.add(file); } : undefined;
       const files = await withExportProgress(
-        report => load(report, embed, () => run !== generation.current, linked),
+        report => load(report, embed, cancelled, linked, emit),
         message => { if (run === generation.current) setStatus(message); },
         "HTML preparation stopped responding. Please retry or select a smaller batch.",
         60_000,
       );
       if (run !== generation.current) return;
-      // Keep browser packaging bounded. No silent truncation or partial successful downloads.
-      if (!offline && files.reduce((size, file) => size + file.html.length, 0) > 180_000_000) throw new Error("This selection is too large for one download. Select fewer items and download in batches.");
-      setStatus("Packaging HTML…");
-      const file = await withExportProgress(report => packageHtmlFiles(files, filename, offline?.assets, percent => {
-        if (cancelled()) throw new Error("Download cancelled.");
-        report(`Packaging HTML… ${Math.round(percent)}%`);
-      }, store ?? undefined), message => { if (!cancelled()) setStatus(message); }, "Packaging stopped responding. Please retry.", 60_000);
-      if (run === generation.current) { retained = true; cleanup.current = store?.dispose ?? null; setReady(file); setStatus(`${files.length} ${files.length === 1 ? "HTML file" : "HTML files"} ready`); }
-    } catch (e) { if (run === generation.current) setError(e instanceof Error ? e.message : "Could not prepare this download."); }
+      let file: { blob: Blob; filename: string };
+      let total: number;
+      if (writer) {
+        for (const extra of files) await writer.add(extra);
+        if (!writer.count) throw new Error("Select at least one item.");
+        setStatus("Finishing ZIP…");
+        file = await writer.finish();
+        total = writer.count;
+      } else {
+        // Keep browser packaging bounded. No silent truncation or partial successful downloads.
+        if (files.reduce((size, item) => size + item.html.length, 0) > 180_000_000) throw new Error("This selection is too large for one download. Select fewer items and download in batches.");
+        setStatus("Packaging HTML…");
+        file = await withExportProgress(report => packageHtmlFiles(files, filename, percent => {
+          if (cancelled()) throw new Error("Download cancelled.");
+          report(`Packaging HTML… ${Math.round(percent)}%`);
+        }), message => { if (!cancelled()) setStatus(message); }, "Packaging stopped responding. Please retry.", 60_000);
+        total = files.length;
+      }
+      if (run === generation.current) { retained = true; cleanup.current = store?.dispose ?? null; setReady(file); setStatus(`${total} ${total === 1 ? "HTML file" : "self-contained HTML files"} ready`); }
+    } catch (e) { await archive?.abort(); if (run === generation.current) setError(e instanceof Error ? e.message : "Could not prepare this download."); }
     finally { if (!retained) await store?.dispose(); if (run === generation.current) setBusy(false); }
   }
   return <>
@@ -63,7 +83,7 @@ export function HtmlDownloadButton({ count, disabled, load, filename, label = "D
           <Button onClick={() => void prepare(true)}>Linked animations (fast, any amount)</Button>
           <p className="text-xs text-muted-foreground">Small files; animations play from smartygym.com when opened with internet.</p>
           <Button variant="outline" onClick={() => void prepare(false)}>Offline player & animations</Button>
-          <p className="text-xs text-muted-foreground">All selected workouts, including pictures and animations. Extract the entire ZIP and keep the media folder beside the HTML files. Single workouts download as one self-contained HTML file.</p>
+          <p className="text-xs text-muted-foreground">Every workout is its own complete HTML file with its pictures, animations and player inside — no extra folders. Several workouts come together in one ZIP, prepared one by one; large selections take longer.</p>
         </div>}
         {busy && <Loader2 className="h-6 w-6 animate-spin text-primary" />}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

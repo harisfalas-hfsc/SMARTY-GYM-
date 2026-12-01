@@ -327,7 +327,7 @@ export function AdminWorkoutsTab({ userId, title }: Props) {
           }
           return workouts;
         }} />
-        <HtmlDownloadButton allowLinked count={selectedIds.size || total} disabled={loading || selectingAll} filename="member-workouts" label={selectedIds.size ? "Download selected HTML" : "Download all filtered HTML"} load={async (report, embed, cancelled, linked) => {
+        <HtmlDownloadButton allowLinked count={selectedIds.size || total} disabled={loading || selectingAll} filename="member-workouts" label={selectedIds.size ? "Download selected HTML" : "Download all filtered HTML"} load={async (report, embed, cancelled, linked, emit) => {
           const ids = [...selectedIds];
           if (!ids.length) {
             for (let nextPage = 1; ; nextPage++) {
@@ -349,7 +349,7 @@ export function AdminWorkoutsTab({ userId, title }: Props) {
             report(`Preparing workout ${index + 1} of ${ids.length}…`);
             const result = await getWorkout({ data: { id } });
             if ("error" in result) throw new Error(result.error);
-            files.push(await workoutHtmlFile(result.workout, embed, linked ? LINKED_MEDIA_ORIGIN : undefined));
+            { const file = await workoutHtmlFile(result.workout, embed, linked ? LINKED_MEDIA_ORIGIN : undefined); if (emit) await emit(file); else files.push(file); }
           }
           return files;
         }} />

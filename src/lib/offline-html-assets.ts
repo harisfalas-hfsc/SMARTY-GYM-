@@ -1,5 +1,6 @@
 import { documentImageDimensions } from "./workout-document-media";
-import type { OfflineAsset, OfflineArchiveStore } from "./offline-archive-storage";
+import { blobDataUrl } from "./exercise-card-export";
+import type { OfflineArchiveStore } from "./offline-archive-storage";
 
 async function compressedCover(blob: Blob): Promise<Blob> {
   const source = URL.createObjectURL(blob);
@@ -20,38 +21,47 @@ async function compressedCover(blob: Blob): Promise<Blob> {
   }
 }
 
-/** Local binary assets shared by every HTML page in one offline archive. */
-export function createOfflineAssets(cancelled: () => boolean, store?: OfflineArchiveStore) {
-  const assets = new Map<string, OfflineAsset>();
-  const sources = new Map<string, Promise<string>>();
+const MIME_TYPES = new Set(["image/gif", "image/jpeg", "image/png", "image/webp", "image/svg+xml", "image/avif"]);
+type CachedMedia = { data: Uint8Array<ArrayBuffer> | File; mime: string };
+
+/**
+ * Every workout HTML gets its own embedded copy of each picture and animation,
+ * so each file works alone (no media folder). Downloaded bytes are kept once on
+ * browser-private disk when available, so repeated exercises are fetched once
+ * and only the workout currently being written is held as text in memory.
+ */
+export function createSelfContainedEmbedder(cancelled: () => boolean, store?: OfflineArchiveStore) {
+  const cache = new Map<string, Promise<CachedMedia>>();
   let sequence = 0;
-  const prepare = (src: string, cover: boolean): Promise<string> => {
-    if (src.startsWith("data:image/")) return Promise.resolve(src);
+  const load = (src: string, cover: boolean): Promise<CachedMedia> => {
     const url = new URL(src, window.location.origin);
     if (!["https:", "http:"].includes(url.protocol)) return Promise.reject(new Error("Unsupported picture source."));
     // Signed URLs may rotate; the underlying media path is the identity.
     const key = `${cover ? "cover:" : ""}${url.origin}${url.pathname}`;
-    const existing = sources.get(key);
+    const existing = cache.get(key);
     if (existing) return existing;
     const number = ++sequence;
-    const pending = (async () => {
+    const pending = (async (): Promise<CachedMedia> => {
       if (cancelled()) throw new Error("Download cancelled.");
       const response = await fetch(url.href);
       if (!response.ok) throw new Error("An offline picture could not be downloaded. Please retry.");
       const mime = response.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
-      const extension = ({ "image/gif": "gif", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg", "image/avif": "avif" } as Record<string, string>)[mime];
-      if (!extension) throw new Error("An offline demonstration is not a supported image.");
-      // Only cover photos are resized. Exercise demonstrations keep every
-      // original animation frame and original media bytes.
+      if (!MIME_TYPES.has(mime)) throw new Error("An offline demonstration is not a supported image.");
+      // Only cover photos are resized; exercise animations keep every original frame.
       const bytes = new Uint8Array(await (cover ? (await compressedCover(await response.blob())).arrayBuffer() : response.arrayBuffer()));
       if (cancelled()) throw new Error("Download cancelled.");
       if (!bytes.length) throw new Error("An offline picture is empty. Please retry.");
-      const path = `media/${String(number).padStart(4, "0")}.${cover ? "jpg" : extension}`;
-      assets.set(path, store ? await store.save(path.replace("media/", ""), bytes) : bytes);
-      return path;
+      return { data: store ? await store.save(`media-${number}`, bytes) : bytes, mime: cover ? "image/jpeg" : mime };
     })();
-    sources.set(key, pending);
+    pending.catch(() => cache.delete(key));
+    cache.set(key, pending);
     return pending;
   };
-  return { assets, embed: (src: string) => prepare(src, false), embedCover: (src: string) => prepare(src, true) };
+  const embed = async (src: string, cover: boolean) => {
+    if (src.startsWith("data:image/")) return src;
+    const { data, mime } = await load(src, cover);
+    if (cancelled()) throw new Error("Download cancelled.");
+    return blobDataUrl(new Blob([data], { type: mime }));
+  };
+  return { embed: (src: string) => embed(src, false), embedCover: (src: string) => embed(src, true) };
 }

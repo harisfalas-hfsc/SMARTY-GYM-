@@ -3,4 +3,4 @@
 - Download loading uses export-timing progress watchdogs rather than total batch deadlines — why: stalled reads stop but healthy large selections keep progressing.
 
 - Workout document downloads stream one workout at a time with per-workout compressed JPEG/object-URL cleanup and optional pictures; no aggregate HTML-size cutoff — why: large exports do not retain the entire photo library in browser memory.
-- Bulk workout HTML uses offline-html-assets plus offline-archive-storage for shared binary media and sequential ZIP writes to browser-private disk when available; covers are compressed, animations unchanged, single HTML stays embedded — why: full-library exports avoid duplicated media and aggregate memory, with no account calls or uploaded prescriptions.
+- Offline workout HTML batches: each workout is its own self-contained HTML (media embedded via offline-html-assets, bytes cached once on browser-private disk) streamed one by one into the ZIP by createHtmlArchiveWriter; no media folder; linked mode unchanged — why: every file can be shared or moved alone, without holding the library in memory.

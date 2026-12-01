@@ -1,34 +1,48 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
-import { createOfflineAssets } from "./offline-html-assets";
-import { packageHtmlFiles } from "./standalone-html";
+import { createSelfContainedEmbedder } from "./offline-html-assets";
+import { createHtmlArchiveWriter } from "./offline-archive-storage";
 
+class TestFileReader {
+  result: string | null = null;
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  readAsDataURL(blob: Blob) {
+    void blob.arrayBuffer().then(buffer => { this.result = `data:${blob.type};base64,${Buffer.from(buffer).toString("base64")}`; this.onload?.(); });
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal("window", { location: { origin: "https://smartygym.com" } });
+  vi.stubGlobal("FileReader", TestFileReader);
+});
 afterEach(() => vi.unstubAllGlobals());
-describe("full-library offline media", () => {
-  it("keeps all 583 workouts while storing repeated animation bytes only once", async () => {
-    vi.stubGlobal("window", { location: { origin: "https://smartygym.com" } });
+
+describe("offline workout HTML downloads", () => {
+  it("puts 583 self-contained workout files in one ZIP with no media folder, fetching a repeated animation once", async () => {
     const bytes = new Uint8Array([71, 73, 70, 56, 57, 97]);
     const fetcher = vi.fn(async () => new Response(bytes, { headers: { "content-type": "image/gif" } }));
     vi.stubGlobal("fetch", fetcher);
-    const offline = createOfflineAssets(() => false);
-    const first = await offline.embed("https://media.example/demo.gif?token=first");
-    const files = [];
+    const offline = createSelfContainedEmbedder(() => false);
+    const archive = await createHtmlArchiveWriter("offline");
     for (let index = 0; index < 583; index++) {
-      const media = await offline.embed("https://media.example/demo.gif?token=second");
-      expect(media).toBe(first);
-      files.push({ name: "workout.html", html: `<img src="${media}">` });
+      const media = await offline.embed(`https://media.example/demo.gif?token=${index}`);
+      await archive.add({ name: "workout.html", html: `<img src="${media}">` });
     }
-    const result = await packageHtmlFiles(files, "offline", offline.assets);
-    const archive = await JSZip.loadAsync(await result.blob.arrayBuffer());
-    expect(Object.keys(archive.files).filter(path => path.endsWith(".html"))).toHaveLength(583);
-    expect(Object.keys(archive.files).filter(path => path.endsWith(".gif"))).toEqual([first]);
-    expect(await archive.file(first)?.async("uint8array")).toEqual(bytes);
+    const result = await archive.finish();
+    const zip = await JSZip.loadAsync(await result.blob.arrayBuffer());
+    const names = Object.keys(zip.files);
+    expect(result.filename).toBe("offline.zip");
+    expect(names).toHaveLength(583);
+    expect(names.every(name => name.endsWith(".html"))).toBe(true);
+    const embedded = `data:image/gif;base64,${Buffer.from(bytes).toString("base64")}`;
+    expect(await zip.file("001-workout.html")?.async("string")).toBe(`<img src="${embedded}">`);
+    expect(await zip.file("583-workout.html")?.async("string")).toBe(`<img src="${embedded}">`);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
-  it("refuses missing media and cancelled preparation rather than returning a partial archive", async () => {
-    vi.stubGlobal("window", { location: { origin: "https://smartygym.com" } });
+  it("refuses missing media and cancelled preparation rather than returning a partial file", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("missing", { status: 404 })));
-    await expect(createOfflineAssets(() => false).embed("/missing.gif")).rejects.toThrow("could not be downloaded");
-    await expect(createOfflineAssets(() => true).embed("/demo.gif")).rejects.toThrow("cancelled");
+    await expect(createSelfContainedEmbedder(() => false).embed("/missing.gif")).rejects.toThrow("could not be downloaded");
+    await expect(createSelfContainedEmbedder(() => true).embed("/demo.gif")).rejects.toThrow("cancelled");
   });
 });
