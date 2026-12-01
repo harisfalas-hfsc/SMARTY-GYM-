@@ -2,6 +2,7 @@ import { parseCombinedFocus, matchesMuscleSelection, muscleBucket } from "./musc
 import { isPriorityExercise } from "./priority";
 import { movementKey } from "./member-quality";
 import type { PoolExercise } from "./pool.server";
+import { equipmentFamilyOf } from "./doctrine";
 
 /** Narrow muscles may have fewer approved movements; reserve the Finisher before filling Main. */
 export function combinationFits(pool: PoolExercise[], focus: string, mainCount: number, finisherCount: number): boolean {
@@ -15,11 +16,38 @@ export function combinationFits(pool: PoolExercise[], focus: string, mainCount: 
 }
 export function combinedMainCount(pool: PoolExercise[], focus: string, desired: number, minimum: number, finisherCount: number): number {
   if (parseCombinedFocus(focus).length !== 2) return desired;
+  const capped = Math.min(desired, 6);
   const floor = finisherCount ? Math.max(minimum, finisherCount + 1) : minimum;
-  for (let n = desired; n >= floor; n--) {
+  for (let n = capped; n >= floor; n--) {
     if (combinationFits(pool, focus, n, finisherCount)) return n;
   }
-  return desired; // The full gate refuses it; never weaken the level minimum or fill with repeats.
+  return capped; // The full gate refuses it; never weaken the level minimum or fill with repeats.
+}
+
+/** Pick a legal family subset with capacity for BOTH blocks before allocating slots. */
+export function combinedEquipmentPool(
+  pool: PoolExercise[], focus: string, desired: number, minimum: number, finisherCount: number,
+  limit: number, favorites: string[], seed: number,
+): PoolExercise[] {
+  const families = [...new Set(pool.map((e) => equipmentFamilyOf(e.equipment)).filter((f) => f !== "bodyweight"))].sort();
+  if (families.length <= limit) return pool;
+  const subsets: string[][] = [];
+  const visit = (start: number, picked: string[]) => {
+    if (picked.length === limit) { subsets.push(picked); return; }
+    for (let i = start; i < families.length; i++) {
+      const family = families[i];
+      if (family) visit(i + 1, [...picked, family]);
+    }
+  };
+  visit(0, []);
+  const candidates = subsets.map((families, index) => {
+    const selected = pool.filter((e) => equipmentFamilyOf(e.equipment) === "bodyweight" || families.includes(equipmentFamilyOf(e.equipment)));
+    const count = combinedMainCount(selected, focus, desired, minimum, finisherCount);
+    return { selected, count, fits: combinationFits(selected, focus, count, finisherCount), favorites: selected.filter((e) => favorites.includes(e.id)).length, rank: (index + (seed >>> 0)) % subsets.length };
+  }).filter((c) => c.fits);
+  candidates.sort((a, b) => b.count - a.count || b.favorites - a.favorites || b.selected.length - a.selected.length || a.rank - b.rank);
+  // No legal subset: retain a bounded pool, allowing the full gate to refuse it.
+  return candidates[0]?.selected ?? pool.filter((e) => equipmentFamilyOf(e.equipment) === "bodyweight" || families.slice(0, limit).includes(equipmentFamilyOf(e.equipment)));
 }
 
 /** The pool already enforces safety, equipment, pictures and closed lists. */

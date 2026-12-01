@@ -1,6 +1,6 @@
 import { orderedPriority, pickPriorityByPattern } from "./priority";
 import { parseCombinedFocus } from "./muscle-spread";
-import { pickCombined, combinedMainCount, combinationFits } from "./combined-picks";
+import { pickCombined, combinedMainCount, combinationFits, combinedEquipmentPool } from "./combined-picks";
 // Deterministic template ("pack") engine.
 // Builds a fully compliant session straight from the filtered pool — no model
 // involved. Used as the reliability fallback when the AI cannot produce a
@@ -278,8 +278,9 @@ export function buildPackWorkout(
   const flow = input.format !== "REPS & SETS";
   // CARDIO blocks are rhythmic aerobic work (rules.ts): draw them from the rhythm vocabulary.
   const rhythmPool = pool.filter((e) => isCardioRhythm(e.name) && !/burpee|mountain climber|skater|sprint|jump squat|tuck|depth/i.test(e.name));
-  const basePool = input.category === "CARDIO" && rhythmPool.length >= 4 ? rhythmPool : pool;
+  let basePool = input.category === "CARDIO" && rhythmPool.length >= 4 ? rhythmPool : pool;
   if (input.focus && parseCombinedFocus(input.focus).length) {
+    basePool = combinedEquipmentPool(basePool, input.focus, mainCount, Math.min(levelMin, fitCount), noFinisher ? 0 : finisherCount, equipmentFamilyLimit(input.category, input.format), favouriteIds, input.seed ?? input.minutes);
     mainCount = combinedMainCount(basePool, input.focus, mainCount, Math.min(levelMin, fitCount), noFinisher ? 0 : finisherCount);
   }
   // Usage cap: skip exercises that already dominate this category while enough others remain.

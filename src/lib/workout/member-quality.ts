@@ -4,7 +4,7 @@
 // These never widen a closed exercise list, the focus filter or safety rules —
 // they only decide WHICH legal exercises are chosen and how many.
 import { focusGroups } from "./strength-focus";
-import { muscleBucket, muscleSpreadGap } from "./muscle-spread";
+import { muscleBucket, muscleSpreadGap, parseCombinedFocus } from "./muscle-spread";
 import type { DifficultyLevel, StrengthFocus } from "./spec";
 
 export type QExercise = { id: string; name: string; equipment?: string | null; difficulty?: string | null; target_muscle?: string | null };
@@ -186,9 +186,17 @@ export function memberQualityIssues(main: QExercise[], ctx: QualityCtx & { minut
     if (main.filter((e) => !isBodyweightRow(e)).length < want) issues.push("The selected equipment is not used in at least half of the Main Workout.");
   }
   if (ctx.level === "advanced") {
-    const harder = ctx.pool.filter((e) => (e.difficulty ?? "").toLowerCase() !== "beginner").length;
-    const easy = main.filter((e) => (e.difficulty ?? "").toLowerCase() === "beginner").length;
-    if (easy > 0 && harder >= main.length) issues.push("Advanced workout contains beginner-only exercises while harder ones were available.");
+    const harder = ctx.pool.filter((e) => (e.difficulty ?? "").toLowerCase() !== "beginner");
+    const easy = main.filter((e) => (e.difficulty ?? "").toLowerCase() === "beginner");
+    // A harder shoulder exercise cannot replace the requested biceps work.
+    // Combined requests compare availability within each actual library muscle.
+    const avoidable = parseCombinedFocus(ctx.focus).length === 2
+      ? easy.some((e) => {
+          const bucket = muscleBucket(e, ctx.focus);
+          return Boolean(bucket) && harder.filter((h) => muscleBucket(h, ctx.focus) === bucket).length >= main.filter((m) => muscleBucket(m, ctx.focus) === bucket).length;
+        })
+      : easy.length > 0 && harder.length >= main.length;
+    if (avoidable) issues.push("Advanced workout contains beginner-only exercises while harder ones were available.");
   }
   return issues;
 }

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Combined-muscle Full Gym generation
+- [x] Bound combined Main to six and choose a legal equipment-family subset with capacity for Main and Finisher; preserve all existing safety and section checks. Advanced combination availability is checked within the actual muscle, never against unrelated shoulder movements.
+- [x] Real signed-in 60-minute Advanced Arms + Shoulders requests generated and named for Muscle Building (phone) and Strength (desktop), then read back with complete sections in administrator preview; no browser errors. Member view correctly retains the existing health waiver, which was not accepted on the owner's behalf. Two new verification workouts saved; existing customer workouts and training logs unchanged. Publishing required.
+
 ## Native Blog and Ritual PDFs
 - [x] Replace screenshot pages with shared native Unicode text, embedded pictures, links and pagination without changing saved content or Word/HTML exports. App-owned cover URLs resolve on the current host to avoid preview cross-origin failures.
 - [x] Real signed-in single/selected Blog and single/all-180 Ritual PDFs downloaded. Extracted single-item text contains every original editor line; all 180 Ritual titles present. All five single-item PDF pages inspected: readable paper/ink, intact cover, no clipping or overlap. Eight targeted tests pass; preview build OK, no browser runtime errors. Physical PDF apps and whole-Blog export unverified; no records changed, publish required.

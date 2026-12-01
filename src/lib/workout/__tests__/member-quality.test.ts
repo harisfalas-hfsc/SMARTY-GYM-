@@ -32,4 +32,20 @@ describe("member workout quality", () => {
     expect(memberQualityIssues(out, { ...ctx, minutesFitCount: 4 })).toEqual([]);
     expect(memberQualityIssues(pool.slice(0, 3), { ...ctx, minutesFitCount: 6 }).length).toBeGreaterThan(0);
   });
+  it("preserves requested biceps when only beginner library rows train them, rather than substituting shoulders", () => {
+    const main = [
+      { ...ex("1", "dumbbell biceps curl", "dumbbell", "beginner"), target_muscle: "biceps" },
+      { ...ex("2", "cable overhead triceps extension", "cable"), target_muscle: "triceps" },
+      { ...ex("3", "dumbbell one arm shoulder press", "dumbbell"), target_muscle: "delts" },
+      { ...ex("4", "cable lateral raise", "cable"), target_muscle: "delts" },
+    ];
+    const pool = [...main,
+      { ...ex("5", "barbell seated overhead press", "barbell"), target_muscle: "delts" },
+      { ...ex("6", "diamond push-up"), target_muscle: "triceps" },
+    ];
+    const ctx = { level: "advanced" as const, focus: "ARMS + SHOULDERS" as const, equipmentExpected: true, pool, minutesFitCount: 4 };
+    expect(memberQualityIssues(main, ctx)).toEqual([]);
+    const harderBiceps = { ...ex("7", "dumbbell preacher curl", "dumbbell"), target_muscle: "biceps" };
+    expect(memberQualityIssues(main, { ...ctx, pool: [...pool, harderBiceps] }).length).toBe(1);
+  });
 });

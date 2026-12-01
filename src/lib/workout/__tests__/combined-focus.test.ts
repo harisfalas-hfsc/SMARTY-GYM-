@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { combinedFocus, parseCombinedFocus, matchesMuscleSelection, combinationIssues } from "../muscle-spread";
-import { focusViolation } from "../doctrine";
+import { focusViolation, equipmentFamilyOf, equipmentFamilyViolation } from "../doctrine";
 import { focusBreaks } from "../strength-focus";
-import { pickCombined, combinedMainCount, combinationFits } from "../combined-picks";
+import { pickCombined, combinedMainCount, combinationFits, combinedEquipmentPool } from "../combined-picks";
 import { buildPackWorkout } from "../pack.server";
 import { filterPool, type PoolExercise } from "../pool.server";
 import { parseWorkoutSteps } from "../parse-steps";
@@ -85,7 +85,7 @@ describe("two-muscle combinations", () => {
     expect(combinationFits(pool, "CHEST + BICEPS", 6, 3)).toBe(false);
   });
   it("does not lower the advanced minimum or use repeats when the approved pool is insufficient", () => {
-    expect(combinedMainCount(pool, "CHEST + BICEPS", 7, 6, 3)).toBe(7);
+    expect(combinedMainCount(pool, "CHEST + BICEPS", 7, 6, 3)).toBe(6);
     const dumbbellsOnly = pool.filter((e) => e.equipment === "dumbbell");
     expect(combinationFits(dumbbellsOnly, "CHEST + BICEPS", 4, 3)).toBe(false);
   });
@@ -105,6 +105,43 @@ describe("two-muscle combinations", () => {
     const fin = parseWorkoutSteps(combined.html).filter((s) => s.section === "Finisher");
     expect(fin).toHaveLength(3);
     expect(combined.main.some((e) => matchesMuscleSelection(e, { focus: "SHOULDERS", muscle: "" }))).toBe(true);
+  });
+  const armsShoulders = [
+    ex("a1", "cable overhead triceps extension (rope attachment)", "triceps", "cable"),
+    ex("a2", "cable pushdown", "triceps", "cable"),
+    ex("a3", "diamond push-up", "triceps", "body weight"),
+    ex("a4", "dumbbell biceps curl", "biceps"),
+    ex("a5", "dumbbell hammer curl", "biceps"),
+    ex("a6", "cable curl", "biceps", "cable"),
+    ex("s1", "barbell seated overhead press", "delts", "barbell"),
+    ex("s2", "cable lateral raise", "delts", "cable"),
+    ex("s3", "dumbbell one arm shoulder press", "delts"),
+    ex("s4", "lever military press", "delts", "leverage machine"),
+    ex("s5", "lever shoulder press", "delts", "leverage machine"),
+  ];
+  it("caps a 60-minute advanced two-muscle Main at six slots, split three and three", () => {
+    expect(combinedMainCount(armsShoulders, "ARMS + SHOULDERS", 8, 6, 3)).toBe(6);
+    const picks = pickCombined(armsShoulders, 6, "ARMS + SHOULDERS", options);
+    expect(picks).toHaveLength(6);
+    expect(picks.filter((e) => e.target_muscle === "delts")).toHaveLength(3);
+    expect(picks.filter((e) => e.target_muscle !== "delts")).toHaveLength(3);
+  });
+  it("restricts Full Gym combined Main and Finisher together to three equipment families", () => {
+    for (const category of ["STRENGTH", "MUSCLE BUILDING"] as const) {
+      for (let seed = 1; seed <= 25; seed++) {
+        const selected = combinedEquipmentPool(armsShoulders, "ARMS + SHOULDERS", 8, 6, 3, 3, [], seed);
+        expect(combinationFits(selected, "ARMS + SHOULDERS", 6, 3)).toBe(true);
+        expect(new Set(selected.map((e) => equipmentFamilyOf(e.equipment)).filter((f) => f !== "bodyweight")).size).toBe(3);
+        const pack = buildPackWorkout(armsShoulders, armsShoulders, { category, format: "REPS & SETS", level: "advanced", minutes: 60, focus: "ARMS + SHOULDERS", finisher: true, seed });
+        expect(pack.main).toHaveLength(6);
+        const finisher = parseWorkoutSteps(pack.html).filter((s) => s.section === "Finisher").map((s) => armsShoulders.find((e) => e.id === s.exerciseId)).filter((e): e is PoolExercise => Boolean(e));
+        expect(finisher).toHaveLength(3);
+        expect(equipmentFamilyViolation([...pack.main, ...finisher], category, "REPS & SETS")).toBeNull();
+        expect(combinationIssues("ARMS + SHOULDERS", pack.main, finisher)).toEqual([]);
+        const keys = [...pack.main, ...finisher].map((e) => movementKey(e.name, "ARMS + SHOULDERS"));
+        expect(new Set(keys).size).toBe(9);
+      }
+    }
   });
 });
 describe("two specific muscles inside one broad focus", () => {
