@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { adminDuplicateSmartyWorkout } from "@/lib/smarty-workouts.functions";
 import { requestSmartyDraft } from "@/lib/admin-smarty-draft";
 import { Checkbox } from "@/components/ui/checkbox";
-import { HtmlDownloadButton } from "./HtmlDownloadButton";
+import { HtmlDownloadButton, LINKED_MEDIA_ORIGIN } from "./HtmlDownloadButton";
 import { workoutHtmlFile } from "@/lib/workout-html-export";
 import { WorkoutDocumentDownloads } from "./WorkoutDocumentDownloads";
 
@@ -327,7 +327,7 @@ export function AdminWorkoutsTab({ userId, title }: Props) {
           }
           return workouts;
         }} />
-        <HtmlDownloadButton count={selectedIds.size || total} disabled={loading || selectingAll} filename="member-workouts" label={selectedIds.size ? "Download selected HTML" : "Download all filtered HTML"} load={async (report, embed, cancelled) => {
+        <HtmlDownloadButton allowLinked count={selectedIds.size || total} disabled={loading || selectingAll} filename="member-workouts" label={selectedIds.size ? "Download selected HTML" : "Download all filtered HTML"} load={async (report, embed, cancelled, linked) => {
           const ids = [...selectedIds];
           if (!ids.length) {
             for (let nextPage = 1; ; nextPage++) {
@@ -349,7 +349,7 @@ export function AdminWorkoutsTab({ userId, title }: Props) {
             report(`Preparing workout ${index + 1} of ${ids.length}…`);
             const result = await getWorkout({ data: { id } });
             if ("error" in result) throw new Error(result.error);
-            files.push(await workoutHtmlFile(result.workout, embed));
+            files.push(await workoutHtmlFile(result.workout, embed, linked ? LINKED_MEDIA_ORIGIN : undefined));
           }
           return files;
         }} />

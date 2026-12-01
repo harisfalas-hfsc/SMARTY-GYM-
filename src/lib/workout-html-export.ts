@@ -30,17 +30,20 @@ document.addEventListener('click',e=>{const target=e.target.closest('[data-exerc
 
 `;
 
-export async function workoutHtmlFile(workout: WorkoutRow, embed: (src: string) => Promise<string>): Promise<HtmlExportFile> {
+export async function workoutHtmlFile(workout: WorkoutRow, embed: (src: string) => Promise<string>, linkedOrigin?: string): Promise<HtmlExportFile> {
   const html = workout.main_workout ?? "";
   const ids = uniqueTokenIds([html, workout.description_html, workout.instructions_html, workout.tips_html].join(" "));
   const exercises: Record<string, ExportExercise & { media: string | null; card: string }> = {};
   if (ids.length) {
-    const { data, error } = await supabase.from("exercises").select("id,name,body_part,equipment,target_muscle,secondary_muscles,difficulty,description,instructions,gif_path").in("id", ids);
+    const { data, error } = await supabase.from("exercises").select("id,slug,name,body_part,equipment,target_muscle,secondary_muscles,difficulty,description,instructions,gif_path").in("id", ids);
     if (error) throw new Error("Exercise details could not be loaded.");
     if ((data?.length ?? 0) !== ids.length) throw new Error(`An exercise in “${workout.name}” is missing from the library. Nothing was substituted.`);
     for (const ex of data ?? []) {
       let media: string | null = null;
-      if (ex.gif_path) {
+      if (ex.gif_path && linkedOrigin && ex.slug) {
+        // Permanent public address: no expiring signed link inside the saved file.
+        media = `${linkedOrigin}/api/public/exercise-media/${encodeURIComponent(ex.slug)}`;
+      } else if (ex.gif_path) {
         const url = await getExerciseMediaUrl(ex.gif_path);
         if (!url) throw new Error(`The demonstration for ${ex.name} could not be prepared.`);
         media = await embed(url);

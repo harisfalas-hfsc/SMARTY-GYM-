@@ -36,7 +36,7 @@ import { SMARTY_DRAFT_EVENT, takeSmartyDraft } from "@/lib/admin-smarty-draft";
 import { Checkbox } from "@/components/ui/checkbox";
 import { workoutSelectionScope } from "@/lib/admin-workout-selection";
 import { publicationDeliverySummary } from "@/lib/broadcast-content";
-import { HtmlDownloadButton } from "./HtmlDownloadButton";
+import { HtmlDownloadButton, LINKED_MEDIA_ORIGIN } from "./HtmlDownloadButton";
 import { workoutHtmlFile } from "@/lib/workout-html-export";
 import { WorkoutDocumentDownloads } from "./WorkoutDocumentDownloads";
 
@@ -253,13 +253,13 @@ export function AdminSmartyWorkoutsTab() {
           <Button size="sm" variant="outline" disabled={loading || bulkBusy || !shown.length} onClick={() => setSelectedIds(new Set(shown.map((w) => w.id)))}>Select all filtered ({shown.length})</Button>
           <Button size="sm" variant="ghost" disabled={!scope.selected.length || bulkBusy} onClick={() => setSelectedIds(new Set())}>Clear selection</Button>
           <WorkoutDocumentDownloads count={scope.targets.length} selected={scope.selected.length > 0} disabled={loading || bulkBusy} filename="smarty-workouts" load={async () => scope.targets.map(smartyToWorkoutRow)} />
-          <HtmlDownloadButton count={scope.targets.length} disabled={loading || bulkBusy} filename="smarty-workouts" label={scope.selected.length ? "Download selected HTML" : "Download all filtered HTML"} load={async (report, embed, cancelled) => {
+          <HtmlDownloadButton allowLinked count={scope.targets.length} disabled={loading || bulkBusy} filename="smarty-workouts" label={scope.selected.length ? "Download selected HTML" : "Download all filtered HTML"} load={async (report, embed, cancelled, linked) => {
             const targets = [...scope.targets];
             const files = [];
             for (const [index, workout] of targets.entries()) {
               if (cancelled()) throw new Error("Download cancelled.");
               report(`Preparing workout ${index + 1} of ${targets.length}…`);
-              files.push(await workoutHtmlFile(smartyToWorkoutRow(workout), embed));
+              files.push(await workoutHtmlFile(smartyToWorkoutRow(workout), embed, linked ? LINKED_MEDIA_ORIGIN : undefined));
             }
             return files;
           }} />

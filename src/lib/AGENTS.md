@@ -3,3 +3,4 @@
 - Download loading uses export-timing progress watchdogs rather than total batch deadlines — why: stalled reads stop but healthy large selections keep progressing.
 
 - Workout document downloads stream one workout at a time with per-workout compressed JPEG/object-URL cleanup and optional pictures; no aggregate HTML-size cutoff — why: large exports do not retain the entire photo library in browser memory.
+- Bulk workout HTML offers linked animations (permanent smartygym.com /api/public/exercise-media links, nothing embedded) beside embedded offline files — why: the whole library downloads at once without exhausting browser memory.

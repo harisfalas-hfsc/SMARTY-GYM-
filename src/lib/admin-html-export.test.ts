@@ -29,3 +29,10 @@ describe("admin standalone exports", () => {
     expect(JSON.parse(safeJson(data))).toEqual(data);
   });
 });
+describe("linked HTML media", () => {
+  it("points relative and signed pictures at permanent smartygym.com addresses without fetching", async () => {
+    const { linkedMedia } = await import("@/components/admin/HtmlDownloadButton");
+    expect(await linkedMedia("/api/public/workout-cover/a.jpg")).toBe("https://smartygym.com/api/public/workout-cover/a.jpg");
+    expect(await linkedMedia("data:image/png;base64,AA")).toBe("data:image/png;base64,AA");
+  });
+});
