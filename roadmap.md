@@ -1,5 +1,9 @@
 # Roadmap
 
+## Full-library offline HTML player
+- [x] Package every selected workout with deduplicated local binary animations and covers; retain complete standalone player and original content, without account writes.
+- [ ] Verify full 583-workout download and extracted player with network disabled; run export tests and check preview health.
+
 ## Combined-muscle Full Gym generation
 - [x] Bound combined Main to six and choose a legal equipment-family subset with capacity for Main and Finisher; preserve all existing safety and section checks. Advanced combination availability is checked within the actual muscle, never against unrelated shoulder movements.
 - [x] Real signed-in 60-minute Advanced Arms + Shoulders requests generated and named for Muscle Building (phone) and Strength (desktop), then read back with complete sections in administrator preview; no browser errors. Member view correctly retains the existing health waiver, which was not accepted on the owner's behalf. Two new verification workouts saved; existing customer workouts and training logs unchanged. Publishing required.
