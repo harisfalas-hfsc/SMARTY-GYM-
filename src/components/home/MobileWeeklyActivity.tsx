@@ -72,7 +72,7 @@ export function MobileWeeklyActivity({ hideArrow = false, readiness, desktop = f
     ? { to: "/logbook" as const, search: { view: "list" as const, filter: "all" as const }, hash: "insights", "aria-label": "Open your Insights" }
     : { to: "/auth" as const, "aria-label": "Sign in to track your training" };
   const secondaryText = desktop ? "text-hero-foreground/85" : "text-muted-foreground";
-  return <div className={desktop ? "w-full bg-transparent py-3 text-hero-foreground photo-copy-shadow" : "app-card p-3"}>
+  return <div className={desktop ? "w-full rounded-xl border border-hero-foreground/35 bg-black/25 px-4 py-3 text-hero-foreground photo-copy-shadow backdrop-blur-sm" : "app-card p-3"}>
     <div className="flex min-h-10 items-start gap-2">
       <Link {...calendarProps} className="min-w-0 flex-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue">
         <p className="text-sm font-bold leading-5">{now ? user ? `${localGreeting(now)}${firstName ? `, ${firstName}` : ""}` : "Ready to train today?" : "Your week"}</p>
@@ -94,7 +94,7 @@ export function MobileWeeklyActivity({ hideArrow = false, readiness, desktop = f
     <div className="mt-3 grid grid-cols-7 gap-1">
       {week.map(({ date, key, today }, index) => <span key={key} aria-label={`${date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}${today ? ", today" : ""}${completed.has(key) ? ", activity recorded" : ""}`} aria-current={today ? "date" : undefined} className="flex min-h-14 min-w-0 flex-col items-center gap-1.5">
         <span className={`text-[10px] font-semibold ${today ? "text-brand-blue" : secondaryText}`}>{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][index]}</span>
-        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-xs font-bold ${completed.has(key) ? "border-brand-blue bg-brand-blue text-hero-foreground" : today ? "border-brand-blue bg-transparent text-brand-blue" : desktop ? "border-hero-foreground/60 text-hero-foreground" : "border-border text-muted-foreground"} ${today ? desktop ? "ring-2 ring-brand-blue/30" : "ring-2 ring-brand-blue/30 ring-offset-2 ring-offset-card" : ""}`}>
+        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border text-xs font-bold ${completed.has(key) ? "border-brand-blue bg-brand-blue text-hero-foreground" : today ? desktop ? "border-2 border-brand-blue bg-black/45 text-brand-blue" : "border-brand-blue bg-transparent text-brand-blue" : desktop ? "border-2 border-hero-foreground bg-black/45 text-hero-foreground" : "border-border text-muted-foreground"} ${today ? desktop ? "ring-2 ring-brand-blue/30" : "ring-2 ring-brand-blue/30 ring-offset-2 ring-offset-card" : ""}`}>
           {completed.has(key) ? <Check aria-hidden="true" className="h-4 w-4" /> : date.getDate()}
         </span>
       </span>)}
