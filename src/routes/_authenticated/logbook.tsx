@@ -1200,7 +1200,7 @@ function LogbookContent() {
             key={id}
             variant={view === id ? "default" : "secondary"}
             className="h-11 w-full min-w-0 rounded-2xl px-2"
-            onClick={() => navigate({ search: (p: LogSearch) => ({ ...p, view: id }) })}
+            onClick={() => navigate({ search: (p: LogSearch) => ({ ...p, view: id }), resetScroll: false })}
           >
             <Icon className={`h-4 w-4 shrink-0 ${view === id ? "" : iconInk(label)}`} />
             <span className="truncate text-xs sm:text-sm">{label}</span>

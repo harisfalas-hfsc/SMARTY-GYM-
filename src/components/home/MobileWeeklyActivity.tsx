@@ -69,7 +69,7 @@ export function MobileWeeklyActivity({ hideArrow = false, readiness, desktop = f
   const todayEvents = now ? byDay.get(dayKey(now)) ?? [] : [];
   const firstName = displayName?.trim().split(/\s+/)[0];
   const calendarProps = user
-    ? { to: "/logbook" as const, search: { view: "list" as const, filter: "all" as const }, hash: "insights", "aria-label": "Open your Insights" }
+    ? { to: "/logbook" as const, search: { view: "list" as const, filter: "all" as const }, "aria-label": "Open your Insights" }
     : { to: "/auth" as const, "aria-label": "Sign in to track your training" };
   const secondaryText = desktop ? "text-hero-foreground/85" : "text-muted-foreground";
   return <div className={desktop ? "w-full rounded-xl border border-hero-foreground/35 bg-black/25 px-4 py-3 text-hero-foreground photo-copy-shadow backdrop-blur-sm" : "app-card p-3"}>
@@ -78,7 +78,7 @@ export function MobileWeeklyActivity({ hideArrow = false, readiness, desktop = f
         <p className="text-sm font-bold leading-5">{now ? user ? `${localGreeting(now)}${firstName ? `, ${firstName}` : ""}` : "Ready to train today?" : "Your week"}</p>
         <p className={`mt-0.5 text-xs ${secondaryText}`}>{now ? now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) : "\u00a0"}</p>
       </Link>
-      {score !== null && liveReadiness ? <Link to="/logbook" search={{ view: "list", filter: "all" }} hash="insights" aria-label={`Your readiness: ${score} out of 10, ${liveReadiness.label}. Open Insights`} className={`flex shrink-0 items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${desktop ? "" : "md:hidden"}`}>
+      {score !== null && liveReadiness ? <Link to="/logbook" search={{ view: "list", filter: "all" }} aria-label={`Your readiness: ${score} out of 10, ${liveReadiness.label}. Open Insights`} className={`flex shrink-0 items-center gap-1.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${desktop ? "" : "md:hidden"}`}>
         <span className={`flex h-10 w-10 shrink-0 items-baseline justify-center rounded-full border-2 pt-2 tabular-nums ${readinessTone(score)}`}>
           <span className="text-sm font-extrabold leading-5">{score}</span><span className="text-[9px] font-semibold">/10</span>
         </span>
