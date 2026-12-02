@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { SmartyCard } from "@/components/SmartyCard";
 import { TRAINING_TOPICS } from "@/lib/seo/training-topics";
+import { TOPIC_VISUALS, DEFAULT_TOPIC_VISUAL, SHARE_IMAGE } from "@/lib/seo/training-topic-icons";
 
 const SITE = "https://smartygym.com";
 const URL = `${SITE}/training`;
@@ -20,7 +21,9 @@ export const Route = createFileRoute("/training/")({
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { property: "og:url", content: URL },
+      { property: "og:image", content: SHARE_IMAGE },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: SHARE_IMAGE },
     ],
     links: [{ rel: "canonical", href: URL }],
     scripts: [
@@ -91,6 +94,8 @@ function TrainingHub() {
         {TRAINING_TOPICS.map((topic) => (
           <SmartyCard
             key={topic.slug}
+            tone={(TOPIC_VISUALS[topic.slug] ?? DEFAULT_TOPIC_VISUAL).tone}
+            eyebrowIcon={(TOPIC_VISUALS[topic.slug] ?? DEFAULT_TOPIC_VISUAL).Icon}
             eyebrow={topic.eyebrow}
             title={topic.h1}
             description={topic.metaDescription}
