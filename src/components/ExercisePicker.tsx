@@ -83,7 +83,8 @@ export function ExercisePicker({
         .eq("is_active", true)
         .order("name")
         .limit(120);
-      if (part) query = query.eq("body_part", part);
+      // Case-insensitive: the library stores some body parts as "Back" and others as "back".
+      if (part) query = query.ilike("body_part", part);
       if (term.trim().length >= 2) query = query.ilike("name", `%${term.trim()}%`);
       const { data } = await query;
       if (!cancelled) {
