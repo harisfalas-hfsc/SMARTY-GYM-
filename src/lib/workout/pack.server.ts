@@ -290,12 +290,12 @@ export function buildPackWorkout(
   const workPool = overused.size && fresh.length >= mainCount + finisherCount + 2 && freshCoversCombination ? fresh : basePool;
   const pickPriorityFirst = (count: number, favs: string[]) => {
     const first = usePriority
-      ? pickPriorityByPattern(workPool, count, { exclude: used, seed: input.seed ?? input.minutes, conditioningFirst: flow })
+      ? pickPriorityByPattern(workPool, count, { exclude: used, seed: input.seed ?? input.minutes, conditioningFirst: flow, category: input.category })
       : [];
     if (first.length >= count) return first;
     const ex = new Set([...used, ...first.map((e) => e.id)]);
     // Any remaining priority movement comes before non-priority filler.
-    const more = usePriority ? orderedPriority(workPool).filter((e) => !ex.has(e.id)).slice(0, count - first.length) : [];
+    const more = usePriority ? orderedPriority(workPool, input.category).filter((e) => !ex.has(e.id)).slice(0, count - first.length) : [];
     if (first.length + more.length >= count) return [...first, ...more];
     more.forEach((e) => ex.add(e.id));
     return [...first, ...more, ...pickBalanced(workPool, count - first.length, { favoriteIds: favs, exclude: ex })];
@@ -324,9 +324,9 @@ export function buildPackWorkout(
         const fams = new Set(mainPicks.map((e) => equipmentFamilyOf(e.equipment)));
         const flowPool = workPool.filter((e) => fams.has(equipmentFamilyOf(e.equipment)) || equipmentFamilyOf(e.equipment) === "bodyweight");
         const src = flowPool.length >= finisherCount ? flowPool : workPool;
-        const first = usePriority ? pickPriorityByPattern(src, finisherCount, { exclude: used, seed: (input.seed ?? input.minutes) + 7, conditioningFirst: flow }) : [];
+        const first = usePriority ? pickPriorityByPattern(src, finisherCount, { exclude: used, seed: (input.seed ?? input.minutes) + 7, conditioningFirst: flow, category: input.category }) : [];
         const ex = new Set([...used, ...first.map((e) => e.id)]);
-        const more = usePriority ? orderedPriority(src).filter((e) => !ex.has(e.id)).slice(0, finisherCount - first.length) : [];
+        const more = usePriority ? orderedPriority(src, input.category).filter((e) => !ex.has(e.id)).slice(0, finisherCount - first.length) : [];
         more.forEach((e) => ex.add(e.id));
         const prioMain = usePriority ? new Set(orderedPriority(mainPicks).map((e) => e.id)) : new Set<string>();
         void prioMain;

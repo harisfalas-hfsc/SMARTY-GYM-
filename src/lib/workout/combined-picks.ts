@@ -1,5 +1,6 @@
-import { parseCombinedFocus, matchesMuscleSelection, muscleBucket } from "./muscle-spread";
+import { parseCombinedFocus, selectionIndexOf, muscleBucket } from "./muscle-spread";
 import { isPriorityExercise } from "./priority";
+import { strengthPriorityOf } from "./strength-priority";
 import { movementKey } from "./member-quality";
 import type { PoolExercise } from "./pool.server";
 import { equipmentFamilyOf } from "./doctrine";
@@ -10,7 +11,7 @@ export function combinationFits(pool: PoolExercise[], focus: string, mainCount: 
   if (selections.length !== 2) return false;
   // Capacity counts every legal pool movement (the owner's lists); priority only orders picks.
   const capacity = selections.map((_, i) => new Set(pool
-    .filter((e) => selections.findIndex((s) => matchesMuscleSelection(e, s)) === i)
+    .filter((e) => selectionIndexOf(e, selections) === i)
     .map((e) => movementKey(e.name, focus))).size);
   return (capacity[0] ?? 0) >= Math.ceil(mainCount / 2) + Math.ceil(finisherCount / 2) &&
     (capacity[1] ?? 0) >= Math.floor(mainCount / 2) + Math.floor(finisherCount / 2);
@@ -73,13 +74,14 @@ export function pickCombined(
     const group = chosen[index];
     const selection = selections[index];
     if (!selection || !group) break;
-    const candidates = eligible.filter((e) => selections.findIndex((s) => matchesMuscleSelection(e, s)) === index && !keys.has(movementKey(e.name, focus)));
+    const candidates = eligible.filter((e) => selectionIndexOf(e, selections) === index && !keys.has(movementKey(e.name, focus)));
     const represented = new Set(group.map((e) => muscleBucket(e, selection.focus)));
     const score = (e: PoolExercise) =>
       Number(Boolean(options.advanced) && e.difficulty === "beginner") * 64 +
       Number(!selection.muscle && represented.has(muscleBucket(e, selection.focus))) * 32 +
       Number((e.equipment ?? "").toLowerCase().includes("body weight")) * 8 +
-      Number(!isPriorityExercise(e)) * 4 +
+      Number(!strengthPriorityOf(e) && !isPriorityExercise(e)) * 4 +
+      ((strengthPriorityOf(e)?.tier ?? 3) - 1) * 0.5 +
       Number(!options.favorites.includes(e.id)) * 2 +
       Number(Boolean(/fly|curl|lateral raise|extension|pushdown/i.test(e.name)) !== Boolean(options.accessory));
     candidates.sort((a, b) => score(a) - score(b) || rank(a.id) - rank(b.id));
@@ -102,7 +104,7 @@ export function pickCombined(
 export function combinationCapacity(pool: PoolExercise[], focus: string): number[] {
   const selections = parseCombinedFocus(focus);
   return selections.map((_, i) => new Set(pool
-    .filter((e) => selections.findIndex((s) => matchesMuscleSelection(e, s)) === i)
+    .filter((e) => selectionIndexOf(e, selections) === i)
     .map((e) => movementKey(e.name, focus))).size);
 }
 

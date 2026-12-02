@@ -9,10 +9,20 @@
 
 export type MuscleRowLike = { name: string; target_muscle?: string | null; body_part?: string | null };
 
+import { strengthPriorityFineMuscle } from "./strength-priority";
+
 const PULL_NAME = /rear delt|reverse fly|face pull|upright row|\brows?\b|pull/i;
 
 /** Fine muscle of an exercise from the library's target muscle (name only when the library has none). */
 export function fineMuscle(e: MuscleRowLike): string | null {
+  // Haris's own muscle for his Strength / Muscle Building priority exercises wins.
+  const coach = strengthPriorityFineMuscle(e);
+  if (coach) return coach;
+  return libraryFineMuscle(e);
+}
+
+/** Fine muscle from the library's target muscle alone. */
+function libraryFineMuscle(e: MuscleRowLike): string | null {
   const m = (e.target_muscle ?? "").trim().toLowerCase();
   switch (m) {
     case "pectorals": case "serratus anterior": return "chest";
@@ -73,7 +83,19 @@ const norm = (f?: string | null) => (f ?? "").trim().toUpperCase();
 
 /** The bucket an exercise fills inside a focus (null = not part of the spread, e.g. core in Upper Body). */
 export function muscleBucket(e: MuscleRowLike, focus?: string | null): string | null {
-  const fine = fineMuscle(e);
+  return bucketOf(fineMuscle(e), focus);
+}
+
+/**
+ * Does the exercise train this requested muscle? Haris's muscle first; the
+ * library's own target muscle also counts (a Romanian deadlift is Haris's
+ * hamstrings and the library's glutes, so it serves either request).
+ */
+export function trainsMuscle(e: MuscleRowLike, focus: string | null | undefined, muscle: string): boolean {
+  return muscleBucket(e, focus) === muscle || bucketOf(libraryFineMuscle(e), focus) === muscle;
+}
+
+function bucketOf(fine: string | null, focus?: string | null): string | null {
   if (!fine) return null;
   const map = SPREAD[norm(focus)];
   if (map) return map[fine] ?? null;
@@ -92,7 +114,7 @@ export function validMuscle(focus?: string | null, muscle?: string | null): stri
 export function muscleRequestBreak(e: MuscleRowLike, focus?: string | null, muscle?: string | null): string | null {
   const m = validMuscle(focus, muscle);
   if (!m) return null;
-  return muscleBucket(e, focus) === m ? null : `"${e.name}" does not train the requested ${m}`;
+  return trainsMuscle(e, focus, m) ? null : `"${e.name}" does not train the requested ${m}`;
 }
 
 /**
@@ -137,12 +159,21 @@ export function parseCombinedFocus(focus?: string | null): MuscleSelection[] {
   return out;
 }
 export function matchesMuscleSelection(e: MuscleRowLike, s: MuscleSelection): boolean {
-  if (s.muscle) return muscleBucket(e, s.focus) === s.muscle;
-  const fine = fineMuscle(e);
-  if (!fine) return false;
-  if (s.focus === "CHEST") return fine === "chest";
-  if (s.focus === "SHOULDERS") return fine === "shoulders" || fine === "rear delts";
-  return Boolean(SPREAD[s.focus]?.[fine]) || (s.focus === "CORE & GLUTES" && ["abs", "obliques", "glutes", "lower back"].includes(fine));
+  if (s.muscle) return trainsMuscle(e, s.focus, s.muscle);
+  return [fineMuscle(e), libraryFineMuscle(e)].some((fine) => {
+    if (!fine) return false;
+    if (s.focus === "CHEST") return fine === "chest";
+    if (s.focus === "SHOULDERS") return fine === "shoulders" || fine === "rear delts";
+    return Boolean(SPREAD[s.focus]?.[fine]) || (s.focus === "CORE & GLUTES" && ["abs", "obliques", "glutes", "lower back"].includes(fine));
+  });
+}
+/**
+ * Which of the selections an exercise counts toward: Haris's own muscle first,
+ * then the library's target muscle; -1 when it trains neither.
+ */
+export function selectionIndexOf(e: MuscleRowLike, selections: MuscleSelection[]): number {
+  const primary = selections.findIndex((s) => (s.muscle ? muscleBucket(e, s.focus) === s.muscle : false));
+  return primary >= 0 ? primary : selections.findIndex((s) => matchesMuscleSelection(e, s));
 }
 /** Two selections share the existing count; neither receives a second workout. */
 export function combinationIssues(focus: string | null | undefined, main: MuscleRowLike[], finisher: MuscleRowLike[]): string[] {
@@ -151,7 +182,7 @@ export function combinationIssues(focus: string | null | undefined, main: Muscle
   const out: string[] = [];
   for (const [label, rows] of [["Main Workout", main], ["Finisher", finisher]] as const) {
     if (!rows.length) continue;
-    const counts = selections.map((_, i) => rows.filter((e) => selections.findIndex((s) => matchesMuscleSelection(e, s)) === i).length);
+    const counts = selections.map((_, i) => rows.filter((e) => selectionIndexOf(e, selections) === i).length);
     for (const e of rows) if (!selections.some((s) => matchesMuscleSelection(e, s))) out.push(`"${e.name}" is outside the requested muscle combination.`);
     if (counts.some((n) => n < Math.max(1, Math.floor(rows.length / 2))) || Math.abs((counts[0] ?? 0) - (counts[1] ?? 0)) > 1)
       out.push(`${label} must balance both selected muscle groups without extra exercises.`);

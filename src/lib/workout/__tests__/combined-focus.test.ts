@@ -20,6 +20,9 @@ const biceps = ["dumbbell biceps curl", "dumbbell hammer curl", "barbell curl", 
 const pool = [...chest, ...biceps];
 const options = { seed: 2, favorites: [] };
 
+import { isStrengthPriorityExercise } from "../strength-priority";
+const anyPriority = (e: { name: string }) => isPriorityExercise(e) || isStrengthPriorityExercise(e);
+
 describe("two-muscle combinations", () => {
   it("retains independent refinements for chest + biceps and quads + shoulders", () => {
     expect(combinedFocus([{ focus: "CHEST", muscle: "" }, { focus: "ARMS", muscle: "biceps" }])).toBe("CHEST + BICEPS");
@@ -42,7 +45,7 @@ describe("two-muscle combinations", () => {
   it("keeps every work exercise on the coach priority list", () => {
     const picks = pickCombined([...pool, ex("unapproved", "Imaginary Chest Lift", "pectorals")], 4, "CHEST + BICEPS", options);
     expect(picks).toHaveLength(4);
-    expect(picks.every(isPriorityExercise)).toBe(true);
+    expect(picks.every(anyPriority)).toBe(true);
     expect(picks.some((e) => e.id === "unapproved")).toBe(false);
   });
   it("retains equipment and dislike filters before selecting either muscle", () => {
@@ -98,7 +101,7 @@ describe("two-muscle combinations", () => {
   it("picks coach priority movements before other legal ones", () => {
     const picks = pickCombined(pool, 4, "CHEST + BICEPS", options);
     const bicepsPicks = picks.filter((e) => e.target_muscle === "biceps");
-    expect(bicepsPicks.every(isPriorityExercise)).toBe(true);
+    expect(bicepsPicks.every(anyPriority)).toBe(true);
   });
   it("supports quads and shoulders independently without introducing hamstring work", () => {
     const rows = [ex("quad1", "Leg Extension", "quads"), ex("quad2", "Goblet Squat", "quads"), ex("shoulder1", "dumbbell seated shoulder press", "delts"), ex("shoulder2", "dumbbell standing overhead press", "delts"), ex("hamstring", "Romanian Deadlift", "hamstrings")];

@@ -3,7 +3,7 @@
 // equipment (e.g. biceps with kettlebells, triceps with bodyweight), simple
 // library exercises that train exactly that muscle fill the gap. Pure; the
 // candidates were already checked by every other rule in rules.ts.
-import { fineMuscle, matchesMuscleSelection, muscleBucket, parseCombinedFocus } from "./muscle-spread";
+import { fineMuscle, selectionIndexOf, muscleBucket, parseCombinedFocus } from "./muscle-spread";
 import { movementKey } from "./member-quality";
 import { isPassiveStretch } from "./rules";
 
@@ -30,7 +30,7 @@ type Row = { id: string; name: string; target_muscle?: string | null; body_part?
 export function fillBucket(e: Row, focus?: string | null, muscle?: string | null): string | null {
   const selections = parseCombinedFocus(focus);
   if (selections.length) {
-    const index = selections.findIndex((s) => matchesMuscleSelection(e, s));
+    const index = selectionIndexOf(e, selections);
     return index < 0 ? null : `selection-${index}`;
   }
   if (muscle) return "muscle";

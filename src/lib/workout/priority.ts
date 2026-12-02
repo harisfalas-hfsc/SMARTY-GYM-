@@ -9,6 +9,7 @@
  */
 import type { PoolExercise } from "./pool.server";
 import type { FocusGroup } from "./strength-focus";
+import { orderedStrengthPriority } from "./strength-priority";
 
 /**
  * Coach Haris Falas's movement-pattern classification of the priority lists
@@ -279,7 +280,14 @@ export function poolEnvironment(pool: PoolExercise[]): Env {
  * order (environment list first, then the simpler lists), one closest library
  * match per name, only rows present in the legal pool.
  */
-export function orderedPriority(pool: PoolExercise[]): PoolExercise[] {
+export function orderedPriority(pool: PoolExercise[], category?: string | null): PoolExercise[] {
+  // Strength / Muscle Building: Haris's free-weight priority list (strength-priority.ts)
+  // comes first in tier order, then the general lists.
+  if (category === "STRENGTH" || category === "MUSCLE BUILDING") {
+    const first = orderedStrengthPriority(pool);
+    const ids = new Set(first.map((e) => e.id));
+    return [...first, ...orderedPriority(pool).filter((e) => !ids.has(e.id))];
+  }
   const env = poolEnvironment(pool);
   const names =
     env === "FULL_GYM"
@@ -320,10 +328,10 @@ const PATTERNS: { key: string; re: RegExp }[] = [
 export function pickPriorityByPattern(
   pool: PoolExercise[],
   count: number,
-  opts: { exclude?: Set<string>; seed?: number; conditioningFirst?: boolean } = {},
+  opts: { exclude?: Set<string>; seed?: number; conditioningFirst?: boolean; category?: string | null } = {},
 ): PoolExercise[] {
   const exclude = opts.exclude ?? new Set<string>();
-  const list = orderedPriority(pool).filter((e) => !exclude.has(e.id));
+  const list = orderedPriority(pool, opts.category).filter((e) => !exclude.has(e.id));
   const patterns = opts.conditioningFirst
     ? [PATTERNS[6]!, PATTERNS[0]!, PATTERNS[2]!, PATTERNS[1]!, PATTERNS[3]!, PATTERNS[4]!, PATTERNS[5]!]
     : PATTERNS;
