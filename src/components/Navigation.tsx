@@ -354,6 +354,8 @@ function NavDrawer({ onClose, isAuthed, isAdmin, isPartner }: { onClose: () => v
       items: [
         { to: "#smarty-coach", label: "Smarty Coach", Icon: MessageCircle, coach: true },
         { to: "/haris-falas", label: "Meet the Coach", Icon: User },
+        { to: "/training", label: "Training Hub", Icon: Dumbbell },
+        { to: "/the-smarty-method", label: "The Smarty Method", Icon: BookOpen },
         { to: "/glossary", label: "Glossary & training topics", Icon: BookOpen },
         { to: "/fitness-applications-2026", label: "Fitness Applications 2026", Icon: Trophy },
         { to: "/social-media", label: "Social Media", Icon: Users, className: "md:hidden" },

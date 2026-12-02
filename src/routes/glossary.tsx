@@ -257,6 +257,13 @@ function GlossaryPage() {
           In-depth guides on how SmartyGym trains you online — personalized workouts, strength, cardio,
           metabolic conditioning, mobility and home training.
         </p>
+        <Link
+          to="/training"
+          className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-primary"
+        >
+          Open the SmartyGym Training Hub
+          <ArrowRight className="h-4 w-4 shrink-0" />
+        </Link>
         <ul className="mt-3 divide-y divide-border rounded-2xl border border-coach-line px-4">
           {TRAINING_TOPICS.map((topic) => (
             <li key={topic.slug} className="py-4">
