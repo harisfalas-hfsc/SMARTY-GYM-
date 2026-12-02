@@ -79,15 +79,26 @@ describe("two-muscle combinations", () => {
     expect(alternating.map((e) => e.target_muscle)).toEqual(["pectorals", "biceps", "pectorals", "biceps"]);
     expect(pickCombined(pool, 4, "CHEST + BICEPS", options)).toEqual(alternating);
   });
-  it("reserves approved biceps for the finisher instead of exhausting them in Main", () => {
-    expect(combinedMainCount(pool, "CHEST + BICEPS", 7, 5, 3)).toBe(5);
-    expect(combinationFits(pool, "CHEST + BICEPS", 5, 3)).toBe(true);
-    expect(combinationFits(pool, "CHEST + BICEPS", 6, 3)).toBe(false);
+  it("reserves biceps for the finisher instead of exhausting them in Main", () => {
+    // Three distinct biceps movements: Main may take 2 so the Finisher keeps 1.
+    const fourBiceps = [...chest, ...biceps.slice(0, 3)];
+    expect(combinedMainCount(fourBiceps, "CHEST + BICEPS", 7, 4, 3)).toBe(5);
+    expect(combinationFits(fourBiceps, "CHEST + BICEPS", 5, 3)).toBe(true);
+    expect(combinationFits(fourBiceps, "CHEST + BICEPS", 6, 3)).toBe(false);
   });
-  it("does not lower the advanced minimum or use repeats when the approved pool is insufficient", () => {
+  it("counts every legal list movement, not only coach priority ones", () => {
+    // Cable curl, concentration curl and preacher curl are not priority, but they are legal pool rows.
+    expect(combinationFits(pool, "CHEST + BICEPS", 6, 3)).toBe(true);
     expect(combinedMainCount(pool, "CHEST + BICEPS", 7, 6, 3)).toBe(6);
-    const dumbbellsOnly = pool.filter((e) => e.equipment === "dumbbell");
-    expect(combinationFits(dumbbellsOnly, "CHEST + BICEPS", 4, 3)).toBe(false);
+  });
+  it("does not lower the advanced minimum or use repeats when the pool is insufficient", () => {
+    const twoBiceps = [...chest, ...biceps.slice(0, 2)];
+    expect(combinationFits(twoBiceps, "CHEST + BICEPS", 4, 3)).toBe(false);
+  });
+  it("picks coach priority movements before other legal ones", () => {
+    const picks = pickCombined(pool, 4, "CHEST + BICEPS", options);
+    const bicepsPicks = picks.filter((e) => e.target_muscle === "biceps");
+    expect(bicepsPicks.every(isPriorityExercise)).toBe(true);
   });
   it("supports quads and shoulders independently without introducing hamstring work", () => {
     const rows = [ex("quad1", "Leg Extension", "quads"), ex("quad2", "Goblet Squat", "quads"), ex("shoulder1", "dumbbell seated shoulder press", "delts"), ex("shoulder2", "dumbbell standing overhead press", "delts"), ex("hamstring", "Romanian Deadlift", "hamstrings")];

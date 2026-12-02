@@ -15,6 +15,12 @@ export const getDefaultLibraryExercises = createServerFn({ method: "GET" }).hand
   return listDefaultLibraryExercises();
 });
 
+/** Unauthenticated; the library's filter menu values (public exercise facts only). */
+export const getLibraryFilterOptions = createServerFn({ method: "GET" }).handler(async () => {
+  const { listLibraryFilterOptions } = await import("./exercise-public.server");
+  return listLibraryFilterOptions();
+});
+
 /** Unauthenticated; name → public URL pairs for in-article internal links. */
 export const getArticleLinkTargets = createServerFn({ method: "GET" }).handler(async () => {
   const { listExerciseLinkTargets } = await import("./exercise-public.server");

@@ -8,7 +8,8 @@ import { equipmentFamilyOf } from "./doctrine";
 export function combinationFits(pool: PoolExercise[], focus: string, mainCount: number, finisherCount: number): boolean {
   const selections = parseCombinedFocus(focus);
   if (selections.length !== 2) return false;
-  const capacity = selections.map((_, i) => new Set(pool.filter(isPriorityExercise)
+  // Capacity counts every legal pool movement (the owner's lists); priority only orders picks.
+  const capacity = selections.map((_, i) => new Set(pool
     .filter((e) => selections.findIndex((s) => matchesMuscleSelection(e, s)) === i)
     .map((e) => movementKey(e.name, focus))).size);
   return (capacity[0] ?? 0) >= Math.ceil(mainCount / 2) + Math.ceil(finisherCount / 2) &&
@@ -16,8 +17,9 @@ export function combinationFits(pool: PoolExercise[], focus: string, mainCount: 
 }
 export function combinedMainCount(pool: PoolExercise[], focus: string, desired: number, minimum: number, finisherCount: number): number {
   if (parseCombinedFocus(focus).length !== 2) return desired;
-  const capped = Math.min(desired, 6);
   const floor = finisherCount ? Math.max(minimum, finisherCount + 1) : minimum;
+  // The Main Workout always outnumbers the Finisher (rules.ts), even when the clock fits fewer.
+  const capped = Math.min(Math.max(desired, floor), 6);
   for (let n = capped; n >= floor; n--) {
     if (combinationFits(pool, focus, n, finisherCount)) return n;
   }
@@ -64,7 +66,8 @@ export function pickCombined(
     for (const c of id) n = Math.imul(n ^ c.charCodeAt(0), 16777619);
     return n >>> 0;
   };
-  const eligible = pool.filter(isPriorityExercise);
+  // The pool holds only legal list movements; coach priority movements are picked first.
+  const eligible = pool;
   for (let slot = 0; slot < count; slot++) {
     const index = slot % 2;
     const group = chosen[index];
@@ -73,9 +76,10 @@ export function pickCombined(
     const candidates = eligible.filter((e) => selections.findIndex((s) => matchesMuscleSelection(e, s)) === index && !keys.has(movementKey(e.name, focus)));
     const represented = new Set(group.map((e) => muscleBucket(e, selection.focus)));
     const score = (e: PoolExercise) =>
-      Number(!selection.muscle && represented.has(muscleBucket(e, selection.focus))) * 16 +
-      Number(Boolean(options.advanced) && e.difficulty === "beginner") * 8 +
-      Number((e.equipment ?? "").toLowerCase().includes("body weight")) * 4 +
+      Number(Boolean(options.advanced) && e.difficulty === "beginner") * 64 +
+      Number(!selection.muscle && represented.has(muscleBucket(e, selection.focus))) * 32 +
+      Number((e.equipment ?? "").toLowerCase().includes("body weight")) * 8 +
+      Number(!isPriorityExercise(e)) * 4 +
       Number(!options.favorites.includes(e.id)) * 2 +
       Number(Boolean(/fly|curl|lateral raise|extension|pushdown/i.test(e.name)) !== Boolean(options.accessory));
     candidates.sort((a, b) => score(a) - score(b) || rank(a.id) - rank(b.id));
@@ -93,4 +97,27 @@ export function pickCombined(
     if (e) result.push(e);
   }
   return result;
+}
+/** Distinct movements the pool holds for each of the two selections. */
+export function combinationCapacity(pool: PoolExercise[], focus: string): number[] {
+  const selections = parseCombinedFocus(focus);
+  return selections.map((_, i) => new Set(pool
+    .filter((e) => selections.findIndex((s) => matchesMuscleSelection(e, s)) === i)
+    .map((e) => movementKey(e.name, focus))).size);
+}
+
+const title = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** Plain explanation naming the muscle the library cannot fill with the chosen equipment. */
+export function combinationShortageMessage(pool: PoolExercise[], focus: string, mainCount: number, finisherCount: number, equipmentLabel: string): string {
+  const selections = parseCombinedFocus(focus);
+  const capacity = combinationCapacity(pool, focus);
+  const need = [Math.ceil(mainCount / 2) + Math.ceil(finisherCount / 2), Math.floor(mainCount / 2) + Math.floor(finisherCount / 2)];
+  const short = selections
+    .map((s, i) => ({ label: title(s.muscle || s.focus), have: capacity[i] ?? 0, need: need[i] ?? 0 }))
+    .filter((x) => x.have < x.need);
+  const names = short.map((x) => x.label).join(" and ");
+  return names
+    ? `The exercise library doesn't have enough different ${names} exercises for ${equipmentLabel} to build this session without repeating a movement. Add equipment (for example Dumbbells or Full Gym), choose a shorter duration, or pick another muscle. Nothing was saved.`
+    : "Not enough suitable exercises match this muscle combination, equipment and duration without repeating movements. Choose different equipment or a shorter duration. Nothing was saved.";
 }

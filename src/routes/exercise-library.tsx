@@ -46,6 +46,8 @@ import type { ExerciseSchemaItem } from "@/lib/seo/exercise-schema.functions";
 import pageHeroImage from "@/assets/explore-exercise-library.jpg";
 import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
+import { getLibraryFilterOptions } from "@/lib/seo/exercise-public.functions";
+import type { LibraryFilterOptions } from "@/lib/seo/exercise-public.server";
 
 
 const URL = "https://smartygym.com/exercise-library";
@@ -72,7 +74,14 @@ export const Route = createFileRoute("/exercise-library")({
     } catch {
       initialExercises = [];
     }
-    return { schemaExercises, initialExercises };
+    // Filter menus come with the page, so every menu has its choices immediately.
+    let filterOptions: LibraryFilterOptions = { bodyParts: [], equipment: [], targets: [], difficulties: [] };
+    try {
+      filterOptions = await getLibraryFilterOptions();
+    } catch {
+      // The page still loads; the menus are fetched again in the browser.
+    }
+    return { schemaExercises, initialExercises, filterOptions };
   },
   head: () => ({
     meta: [
@@ -317,7 +326,8 @@ export function ExerciseLibraryPage({
   onCloseSelected?: () => void;
 }) {
 
-  const ssrList = Route.useLoaderData().initialExercises;
+  const loaderData = Route.useLoaderData();
+  const ssrList = loaderData.initialExercises;
   const [exercises, setExercises] = useState<Exercise[]>(ssrList);
   const [loading, setLoading] = useState(ssrList.length === 0);
   const [nameSearch, setNameSearch] = useState("");
@@ -325,14 +335,18 @@ export function ExerciseLibraryPage({
   const [equipment, setEquipment] = useState(ALL);
   const [target, setTarget] = useState(ALL);
   const [difficulty, setDifficulty] = useState(ALL);
-  const [preferenceFilter, setPreferenceFilter] = useState<PreferenceFilter>("liked");
+  const [preferenceFilter, setPreferenceFilter] = useState<PreferenceFilter>("all");
+  // Results load 60 at a time; "Show more exercises" reveals the rest of the library.
+  const PAGE = 60;
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => setShown(PAGE), [nameSearch, bodyPart, equipment, target, difficulty, preferenceFilter]);
   const [selected, setSelected] = useState<Exercise | null>(initialExercise ?? null);
   const [options, setOptions] = useState<{
     bodyParts: string[];
     equipment: string[];
     targets: string[];
     difficulties: string[];
-  }>({ bodyParts: [], equipment: [], targets: [], difficulties: [] });
+  }>(loaderData.filterOptions);
 
   const { user } = useAuth();
   const [prefs, setPrefs] = useState<ExercisePreferences | null>(null);
@@ -476,45 +490,23 @@ export function ExerciseLibraryPage({
 
 
   useEffect(() => {
+    // Only when the page arrived without its menus (a failed server read).
+    if (options.bodyParts.length) return;
     let active = true;
-    const load = async () => {
-      const all: any[] = [];
-      let page = 0;
-      const size = 1000;
-      for (;;) {
-        const { data, error } = await supabase
-          .from("exercises")
-          .select("body_part,equipment,target_muscle,difficulty")
-          .range(page * size, (page + 1) * size - 1);
-        if (error || !data?.length) break;
-        all.push(...data);
-        if (data.length < size) break;
-        page++;
-      }
-      if (!active) return all;
-      const uniq = (key: string) =>
-        [...new Set(all.map((d) => d[key]).filter(Boolean))].sort() as string[];
-      const next = {
-        bodyParts: uniq("body_part"),
-        equipment: uniq("equipment"),
-        targets: uniq("target_muscle"),
-        difficulties: uniq("difficulty"),
-      };
-      setOptions(next);
-      return next;
-    };
-    void loadRemote("library:filters", load)
+    void loadRemote("library:filters", () => getLibraryFilterOptions())
       .then((next) => {
-        if (active && next && "bodyParts" in next) setOptions(next);
+        if (active && next.bodyParts.length) setOptions(next);
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchExercises = useCallback(async () => {
-    if (!allowedReady || !preferencesReady) return;
+    // "All preferences" never waits for the liked/disliked lists to arrive.
+    if (preferenceFilter !== "all" && (!allowedReady || !preferencesReady)) return;
     setLoading(true);
     const likedIds = new Set([...allowedIds, ...(prefs?.favoriteIds ?? [])]);
     for (const id of prefs?.dislikedIds ?? []) likedIds.delete(id);
@@ -531,10 +523,11 @@ export function ExerciseLibraryPage({
         .select(
           "id,slug,name,body_part,equipment,target_muscle,secondary_muscles,instructions,difficulty,category,description,gif_path",
         );
-      if (bodyPart !== ALL) query = query.eq("body_part", bodyPart);
-      if (equipment !== ALL) query = query.eq("equipment", equipment);
-      if (target !== ALL) query = query.eq("target_muscle", target);
-      if (difficulty !== ALL) query = query.eq("difficulty", difficulty);
+      // Case-insensitive: the library stores some values as "Back" and others as "back".
+      if (bodyPart !== ALL) query = query.ilike("body_part", bodyPart);
+      if (equipment !== ALL) query = query.ilike("equipment", equipment);
+      if (target !== ALL) query = query.ilike("target_muscle", target);
+      if (difficulty !== ALL) query = query.ilike("difficulty", difficulty);
       if (ids) query = query.in("id", ids);
       if (nameSearch.trim()) {
         const conditions = normalize(nameSearch)
@@ -551,11 +544,11 @@ export function ExerciseLibraryPage({
     };
 
     const rows = await loadRemote(
-      `library:list:${bodyPart}|${equipment}|${target}|${difficulty}|${preferenceFilter}|${nameSearch.trim()}|${preferenceSignature(preferenceIds)}`,
+      `library:list:${bodyPart}|${equipment}|${target}|${difficulty}|${preferenceFilter}|${nameSearch.trim()}|${preferenceSignature(preferenceIds)}|${shown}`,
       async () => {
         if (preferenceIds?.length === 0) return [] as Exercise[];
         if (!preferenceIds) {
-          const { data, error } = await buildQuery().order("name").limit(60);
+          const { data, error } = await buildQuery().order("name").limit(shown);
           if (error) throw new Error(error.message);
           return (data as Exercise[]) ?? [];
         }
@@ -565,12 +558,12 @@ export function ExerciseLibraryPage({
           if (error) throw new Error(error.message);
           batches.push((data as Exercise[]) ?? []);
         }
-        return batches.flat().sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
+        return batches.flat().sort((a, b) => a.name.localeCompare(b.name)).slice(0, shown);
       },
     ).catch(() => [] as Exercise[]);
     setExercises(rows);
     setLoading(false);
-  }, [allowedIds, allowedReady, bodyPart, difficulty, equipment, nameSearch, preferenceFilter, preferencesReady, prefs, target]);
+  }, [allowedIds, allowedReady, bodyPart, difficulty, equipment, nameSearch, preferenceFilter, preferencesReady, prefs, target, shown]);
 
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
@@ -586,12 +579,12 @@ export function ExerciseLibraryPage({
     setEquipment(ALL);
     setTarget(ALL);
     setDifficulty(ALL);
-    setPreferenceFilter("liked");
+    setPreferenceFilter("all");
   };
 
   const hasFilters =
     nameSearch.trim() !== "" ||
-    preferenceFilter !== "liked" ||
+    preferenceFilter !== "all" ||
     [bodyPart, equipment, target, difficulty].some((v) => v !== ALL);
 
   const filters: { label: string; value: string; set: (v: string) => void; items: string[] }[] = [
@@ -768,6 +761,13 @@ export function ExerciseLibraryPage({
               </div>
 
             )}
+            {!loading && exercises.length >= shown ? (
+              <div className="flex justify-center pt-3">
+                <Button variant="outline" size="sm" onClick={() => setShown((n) => n + PAGE)}>
+                  Show more exercises
+                </Button>
+              </div>
+            ) : null}
           </div>
         </CardContent>
       </Card>

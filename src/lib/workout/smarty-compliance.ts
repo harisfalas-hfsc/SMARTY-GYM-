@@ -16,7 +16,7 @@ import { plainWorkoutHtml, wordyLines } from "./plain-lines";
 import type { PoolExercise } from "./pool.server";
 import type { Category, DifficultyLevel, Format } from "./spec";
 
-export type ComplianceWorkout = { id: string; name: string; category: string; format: string | null; difficulty_stars: number; main_workout: string | null; duration_min?: number | null; equipment?: string[] | null; focus?: string | null };
+export type ComplianceWorkout = { id: string; name: string; category: string; format: string | null; difficulty_stars: number; main_workout: string | null; duration_min?: number | null; equipment?: string[] | null; focus?: string | null; library_fill?: boolean };
 export type ComplianceExercise = PoolExercise & { is_active?: boolean; gif_path?: string | null };
 
 const NO_PRIORITY = new Set<string>(["RECOVERY", "MOBILITY & STABILITY", "PILATES"]);
@@ -47,7 +47,7 @@ const isBodyweightWorkout = (w: ComplianceWorkout) =>
   Array.isArray(w.equipment) && (w.equipment.length === 0 || w.equipment.every((i) => /body ?weight/i.test(i)));
 
 function ctxOf(w: ComplianceWorkout): ExerciseRuleContext {
-  return { category: w.category as Category, format: (w.format ?? "") as Format, level: LEVELS[w.difficulty_stars - 1] ?? LEVELS[1]!, section: "work", bodyweightOnly: isBodyweightWorkout(w) };
+  return { category: w.category as Category, format: (w.format ?? "") as Format, level: LEVELS[w.difficulty_stars - 1] ?? LEVELS[1]!, section: "work", bodyweightOnly: isBodyweightWorkout(w), ...(w.library_fill ? { libraryFill: true } : {}) };
 }
 
 /** Every rule break of a stored workout — all decided by the one rule engine (rules.ts). */
@@ -73,7 +73,7 @@ export function complianceIssues(w: ComplianceWorkout, library: ComplianceExerci
       s.add(/needs at least/.test(v) ? "Workout focus not covered" : / trains .* which is not part of/.test(v) ? "Exercise trains muscles outside the workout focus" : "Exercise outside the workout focus");
   // The same exercise (or its variant) never appears in two sections (Activation / Main / Finisher).
   if (crossSectionRepeats(html, (id, f) => lib.get(id)?.name ?? f, w.focus).length) s.add("Same exercise in two sections");
-  for (const v of workoutRuleBreaks(rows, mainRows, { category: cat, format: fmt, level }, finRows)) s.add(complianceRuleLabel(v));
+  for (const v of workoutRuleBreaks(rows, mainRows, { category: cat, format: fmt, level, ...(w.library_fill ? { libraryFill: true } : {}) }, finRows)) s.add(complianceRuleLabel(v));
   for (const st of workSteps) {
     if (!/\d/.test(st.prescription)) s.add("Exercise without a dose");
     if (doseRuleBreak(cat, st.prescription)) s.add("Too many sets for a light category");

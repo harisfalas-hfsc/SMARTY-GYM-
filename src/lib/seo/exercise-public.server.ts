@@ -61,23 +61,45 @@ export async function listExerciseLinkTargets(): Promise<{ name: string; slug: s
  * rule-allowed ("liked by default") exercises, alphabetical, first page of 60.
  * Used so the server-rendered HTML already contains the real list.
  */
+/** First page of the whole library (the page opens on "All exercises"). */
 export async function listDefaultLibraryExercises(): Promise<PublicExercise[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { loadAllExercises } = await import("@/lib/workout/pool.server");
-  const { computeAllowedExerciseIds } = await import("@/lib/workout/allowed-exercises.server");
-  const allowed = [...computeAllowedExerciseIds(await loadAllExercises(supabaseAdmin))];
-  if (allowed.length === 0) return [];
-  const batches: PublicExercise[][] = [];
-  for (let index = 0; index < allowed.length; index += 150) {
+  const { data, error } = await supabaseAdmin
+    .from("exercises")
+    .select(COLS)
+    .order("name")
+    .limit(60);
+  if (error) throw error;
+  return (data ?? []) as PublicExercise[];
+}
+
+export type LibraryFilterOptions = { bodyParts: string[]; equipment: string[]; targets: string[]; difficulties: string[] };
+
+/** One lower-case entry per value ("Back" and "back" are the same filter). */
+export function distinctFilterValues(values: (string | null | undefined)[]): string[] {
+  return [...new Set(values.map((v) => (v ?? "").trim().toLowerCase()).filter(Boolean))].sort();
+}
+
+/** Every body part, equipment, target muscle and difficulty in the library, for the filter menus. */
+export async function listLibraryFilterOptions(): Promise<LibraryFilterOptions> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const rows: { body_part: string | null; equipment: string | null; target_muscle: string | null; difficulty: string | null }[] = [];
+  for (let offset = 0; offset < 20000; offset += 1000) {
     const { data, error } = await supabaseAdmin
       .from("exercises")
-      .select(COLS)
-      .in("id", allowed.slice(index, index + 150))
-      .order("name");
+      .select("body_part,equipment,target_muscle,difficulty")
+      .order("id")
+      .range(offset, offset + 999);
     if (error) throw error;
-    batches.push(((data ?? []) as PublicExercise[]));
+    rows.push(...((data ?? []) as typeof rows));
+    if (!data || data.length < 1000) break;
   }
-  return batches.flat().sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60);
+  return {
+    bodyParts: distinctFilterValues(rows.map((r) => r.body_part)),
+    equipment: distinctFilterValues(rows.map((r) => r.equipment)),
+    targets: distinctFilterValues(rows.map((r) => r.target_muscle)),
+    difficulties: distinctFilterValues(rows.map((r) => r.difficulty)),
+  };
 }
 
 /** A linked exercise card on a standalone exercise page. */

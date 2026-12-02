@@ -88,6 +88,8 @@ export type ValidateOptions = {
   /** Blueprint decision: does this session carry 🔥 Activation / 🧘 Cool Down? */
   requireActivation?: boolean;
   requireCooldown?: boolean;
+  /** Member-built Strength / Muscle Building: list first, library fill allowed (rules.ts). */
+  libraryFill?: boolean;
 };
 
 
@@ -152,7 +154,7 @@ export function validateWorkout(html: string, opts: ValidateOptions): Validation
       }
       // 2a. ONE rule engine (rules.ts) — realism, category vocabulary,
       //     micro, dynamic format, flow, static holds, level.
-      for (const v of exerciseRuleBreaks(row, { category: opts.category, format: opts.format, level: opts.level })) errors.push(v);
+      for (const v of exerciseRuleBreaks(row, { category: opts.category, format: opts.format, level: opts.level, ...(opts.libraryFill ? { libraryFill: true } : {}) })) errors.push(v);
       const loc = locationEquipmentViolation(row, opts.location ?? null);
       if (loc) errors.push(loc);
       // 2d. Focus legality — a focus is a hard gate, not a preference.
@@ -262,7 +264,7 @@ export function validateWorkout(html: string, opts: ValidateOptions): Validation
   if (workRows.length) {
     // 6c-6e. Workout-level rules (Challenge balance, equipment families,
     //        sequencing, Cardio dominance) — the one rule engine.
-    for (const v of workoutRuleBreaks(workRows, rowsOf(main.map((s) => s.exerciseId)), { category: opts.category, format: opts.format, level: opts.level }, rowsOf(finisher.map((s) => s.exerciseId))).filter((v) => v !== categoryFormatViolation(opts.category, opts.format))) errors.push(v);
+    for (const v of workoutRuleBreaks(workRows, rowsOf(main.map((s) => s.exerciseId)), { category: opts.category, format: opts.format, level: opts.level, ...(opts.libraryFill ? { libraryFill: true } : {}) }, rowsOf(finisher.map((s) => s.exerciseId))).filter((v) => v !== categoryFormatViolation(opts.category, opts.format))) errors.push(v);
     // 6f. Mood and biometrics change the DOSE, and the change is verified here
     //     rather than merely requested in the prompt.
     const mainRows = rowsOf([...main, ...finisher].map((s) => s.exerciseId));

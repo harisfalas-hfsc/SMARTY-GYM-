@@ -13,10 +13,12 @@ describe("SmartyGym Strength & Muscle Hypertrophy list", () => {
     expect(STRENGTH_EXERCISES.filter((e) => e.group === "free")).toHaveLength(73);
     expect(STRENGTH_EXERCISES.filter((e) => e.group === "band")).toHaveLength(17);
   });
-  it("requires priority membership even for legacy listed equipment exercises", () => {
+  it("accepts every listed equipment exercise without a second priority whitelist", () => {
     expect(exerciseRuleBreaks(ex("sled 45° leg press", "sled machine"), ctx)).toEqual([]);
     expect(exerciseRuleBreaks(ex("barbell full squat", "barbell"), { ...ctx, category: "MUSCLE BUILDING" })).toEqual([]);
-    expect(exerciseRuleBreaks(ex("smith bench press", "smith machine"), ctx).join()).toMatch(/not a coach priority exercise/);
+    // On Haris's Strength list but not a priority movement: legal (priority only orders picks).
+    expect(exerciseRuleBreaks(ex("smith bench press", "smith machine"), ctx)).toEqual([]);
+    expect(exerciseRuleBreaks(ex("barbell preacher curl", "barbell"), { ...ctx, category: "MUSCLE BUILDING" })).toEqual([]);
     expect(exerciseRuleBreaks(ex("dumbbell fly", "dumbbell"), ctx)).toEqual([]);
     expect(exerciseRuleBreaks(ex("smith reverse calf raises", "smith machine"), ctx).join()).toMatch(/equipment Strength & Muscle Hypertrophy list/);
   });

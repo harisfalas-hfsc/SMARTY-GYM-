@@ -55,6 +55,13 @@ export type ExerciseRuleContext = {
   bodyweightOnly?: boolean;
   /** Member's Training Profile limitations — rule hierarchy level 1 (safety). */
   limitations?: LimitationProfile;
+  /**
+   * Member-built Strength / Muscle Building only (library-fill.ts): the owner's
+   * Strength list and priority movements come first, and library exercises that
+   * train the requested muscles may fill muscles the list cannot cover. Every
+   * other rule (safety, picture, realism, equipment, focus, level) still applies.
+   */
+  libraryFill?: boolean;
 };
 
 export const MOMENTUM_CATEGORIES: Category[] = ["CARDIO", "CALORIE BURNING", "METABOLIC", "CHALLENGE"];
@@ -112,7 +119,10 @@ export function exerciseRuleBreaks(e: RuleExercise, ctx: ExerciseRuleContext): s
   // A priority movement also satisfies the category's closed list; every other
   // category ban below still applies.
   const priority = isPriorityExercise(e);
-  const general = !PRIORITY_EXEMPT.has(ctx.category);
+  // Strength / Muscle Building already use ONLY the owner's Strength & Muscle
+  // Hypertrophy list (or a priority movement) — checked below — so the priority
+  // list is a preference there, never a second whitelist that empties the list.
+  const general = !PRIORITY_EXEMPT.has(ctx.category) && !isLoadCategory(ctx.category);
   if (general && !priority)
     out.push(`"${e.name}" is not a coach priority exercise — Main Workout and Finisher use only the priority lists.`);
   if (general && ACTUAL_RUNNING_RE.test(e.name) && !NOT_RUNNING_RE.test(e.name))
@@ -151,7 +161,7 @@ export function exerciseRuleBreaks(e: RuleExercise, ctx: ExerciseRuleContext): s
   // STRENGTH / MUSCLE BUILDING: ONLY the SmartyGym list (strength-vocabulary.ts).
   // Bodyweight workouts use pool A (bodyweight list); equipment / gym workouts
   // use pool B (gym machines + free weights) and never mix pool A moves in.
-  if (isLoadCategory(ctx.category)) {
+  if (isLoadCategory(ctx.category) && !ctx.libraryFill) {
     const bw = isBodyweightEquipment(e.equipment ?? "");
     // Equipment workouts keep the bodyweight list available beside the equipment list.
     if (bw) {
@@ -219,7 +229,7 @@ export const TABATA_TRAVEL_RE = /^(run|wind sprints?|sprint|shuttle run)$/i;
 export function workoutRuleBreaks(
   work: RuleExercise[],
   main: RuleExercise[],
-  ctx: { category: Category; format: Format; level: DifficultyLevel },
+  ctx: { category: Category; format: Format; level: DifficultyLevel; libraryFill?: boolean },
   finisher: RuleExercise[] = work.slice(main.length),
 ): string[] {
   const out: string[] = [];
@@ -233,7 +243,7 @@ export function workoutRuleBreaks(
   push(D.stationFlowViolation(finisher, ctx.format, "Finisher"));
   push(D.finisherFlowViolation(main, finisher, ctx.format));
   // Strength / Muscle Building: equipment workouts use only pool B, bodyweight workouts only pool A.
-  if (isLoadCategory(ctx.category) && work.length) {
+  if (isLoadCategory(ctx.category) && work.length && !ctx.libraryFill) {
     const equipped = work.some((e) => !isBodyweightEquipment(e.equipment ?? ""));
     // Equipment workouts keep the bodyweight list available beside the equipment
     // list (same rule as exerciseRuleBreaks and the generator pool).

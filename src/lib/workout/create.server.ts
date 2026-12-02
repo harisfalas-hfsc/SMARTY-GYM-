@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { knownLimitations, limitationLabel } from "./limitations";
-import { FITNESS_LEVELS, PROFILE_GOALS, labelFor } from "@/lib/coach-options";
+import { EQUIPMENT, FITNESS_LEVELS, PROFILE_GOALS, labelFor } from "@/lib/coach-options";
 import {
   CATEGORY_FORMATS,
   difficultyLabel,
@@ -14,7 +14,7 @@ import { wodRationale } from "@/lib/wod-cycle";
 import { whyThisSession } from "@/lib/coach-rules/why";
 import { loadPerformanceOverview } from "@/lib/performance.server";
 import { parseCombinedFocus } from "./muscle-spread";
-import { combinationFits } from "./combined-picks";
+import { combinationFits, combinationShortageMessage } from "./combined-picks";
 import { levelMainMinimum, levelMinSets } from "./member-quality";
 
 export type CoachRequest = {
@@ -348,6 +348,8 @@ export async function createWorkoutForUser(
         minutes,
         focus,
         muscle: data.muscle ?? null,
+        // Members choose their muscles: the owner's list first, library fill for thin muscles.
+        ...(data.wod ? {} : { libraryFill: true }),
         ...(data.note ? { note: String(data.note).slice(0, 500) } : {}),
         favoriteIds,
         dislikedIds,
@@ -506,6 +508,7 @@ export async function preflightCombinedRequest(db: SupabaseClient, userId: strin
       clearance: Boolean(profile?.limitation_clearance),
     },
     location: data.location ?? "any", age: profile?.age ?? null,
+    libraryFill: true,
   });
   const plan = buildSessionPlan({ category, format, level, stars, minutes, focus: data.focus as StrengthFocus, mood: data.mood ?? "normal", equipmentCount: equipment.length });
   const finMin = finisherMinimumMinutes(stars);
@@ -515,6 +518,8 @@ export async function preflightCombinedRequest(db: SupabaseClient, userId: strin
   const fitCount = Math.max(3, Math.floor(mainMinutes * 60 / (minSets * (45 + plan.main.restSec[0]))));
   const finCount = hasFinisher ? Math.max(3, plan.finisherCount[0]) : 0;
   const mainMinimum = Math.max(Math.min(levelMainMinimum(level), fitCount), hasFinisher ? finCount + 1 : 3);
-  if (!combinationFits(pool, data.focus, mainMinimum, finCount))
-    throw new Error("Not enough suitable exercises match this muscle combination, equipment and duration without repeating movements. Choose different equipment or a shorter duration. Nothing was saved.");
+  if (!combinationFits(pool, data.focus, mainMinimum, finCount)) {
+    const equipmentLabel = equipment.map((id) => labelFor(EQUIPMENT, id)).join(" + ");
+    throw new Error(combinationShortageMessage(pool, data.focus, mainMinimum, finCount, equipmentLabel));
+  }
 }

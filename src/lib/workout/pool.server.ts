@@ -1,4 +1,5 @@
 import { muscleRequestBreak } from "./muscle-spread";
+import { mergeLibraryFill } from "./library-fill";
 import { isStrengthBodyweightListExercise, isStrengthEquipmentListExercise } from "./strength-vocabulary";
 import { knownLimitations, limitationAdmits, limitationDecision, type LimitationProfile } from "./limitations";
 import { prepAllowed } from "./prep-vocabulary";
@@ -99,6 +100,8 @@ export type PoolFilter = {
   age?: number | null;
   /** Training Profile injuries & limitations — safety layer (BLOCKED / RESTRICTED / ALLOWED). */
   limitations?: LimitationProfile;
+  /** Member-built Strength / Muscle Building: list first, then library fill for thin muscles (library-fill.ts). */
+  libraryFill?: boolean;
 };
 
 const NOTE_STOPWORDS = new Set([
@@ -232,6 +235,14 @@ export function resolveCustomEquipment(all: PoolExercise[], raw: string): string
  * -> guardrails. The result is the only vocabulary the model ever sees.
  */
 export function filterPool(all: PoolExercise[], f: PoolFilter): PoolExercise[] {
+  const load = f.category === "STRENGTH" || f.category === "MUSCLE BUILDING";
+  const listed = filterPoolWith(all, f, false);
+  if (!f.libraryFill || !load) return listed;
+  return mergeLibraryFill(listed, filterPoolWith(all, f, true), f.focus ?? null, f.muscle ?? null, undefined, f.equipmentMode !== "BODYWEIGHT", f.level === "advanced");
+}
+
+function filterPoolWith(all: PoolExercise[], f: PoolFilter, wide: boolean): PoolExercise[] {
+  const fill = wide ? { libraryFill: true } : {};
   let pool = all.slice();
 
   // 0. HUMAN REALISM — before anything else. Circus gymnastics, levers,
@@ -239,7 +250,7 @@ export function filterPool(all: PoolExercise[], f: PoolFilter): PoolExercise[] {
   //    handed to a normal adult client, in any category or format.
   // ONE rule engine (rules.ts): realism, category vocabulary, micro, dynamic
   // format, flow and static-hold rules are all decided there.
-  pool = pool.filter((e) => isLegalExercise(e, { category: f.category, format: f.format ?? "REPS & SETS" }));
+  pool = pool.filter((e) => isLegalExercise(e, { category: f.category, format: f.format ?? "REPS & SETS", ...fill }));
   if (f.format === "TABATA") pool = pool.filter((e) => !TABATA_TRAVEL_RE.test(e.name.trim()));
 
   // 1. Category vocabulary legality (doctrine §3/§7/§8/§14) — one definition,
@@ -266,9 +277,9 @@ export function filterPool(all: PoolExercise[], f: PoolFilter): PoolExercise[] {
     );
     const load = f.category === "STRENGTH" || f.category === "MUSCLE BUILDING";
     if (f.equipmentMode === "BODYWEIGHT")
-      pool = pool.filter((e) => isBodyweight(e) && (load ? isStrengthBodyweightListExercise(e) : !HOME_APPARATUS_RE.test(text(e))));
+      pool = pool.filter((e) => isBodyweight(e) && (load ? wide || isStrengthBodyweightListExercise(e) : !HOME_APPARATUS_RE.test(text(e))));
     // STRENGTH / MUSCLE BUILDING with equipment: only the SmartyGym gym-machine + free-weight list.
-    else if (load)
+    else if (load && !wide)
       pool = pool.filter((e) => isStrengthEquipmentListExercise(e) || (isBodyweight(e) && isStrengthBodyweightListExercise(e)));
   }
 
@@ -291,7 +302,7 @@ export function filterPool(all: PoolExercise[], f: PoolFilter): PoolExercise[] {
   // same fundamental exercises; only a Beginner is kept away from rows the
   // library itself marks as advanced skill material.
   if (f.level === "beginner") {
-    const safe = pool.filter((e) => isLegalExercise(e, { category: f.category, format: f.format ?? "REPS & SETS", level: "beginner" }));
+    const safe = pool.filter((e) => isLegalExercise(e, { category: f.category, format: f.format ?? "REPS & SETS", level: "beginner", ...fill }));
     if (safe.length >= 3) pool = safe;
   }
 

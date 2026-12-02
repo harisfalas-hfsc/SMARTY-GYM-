@@ -60,6 +60,8 @@ export type GenerateInput = {
   recentIds?: string[];
 
   athlete?: AthleteContext;
+  /** Member-built Strength / Muscle Building: owner's list first, library fill for thin muscles. */
+  libraryFill?: boolean;
 };
 
 export type GeneratedWorkout = {
@@ -139,6 +141,7 @@ export async function generateWorkoutContent(
     location,
     age: input.athlete?.age ?? null,
     limitations,
+    ...(input.libraryFill ? { libraryFill: true } : {}),
   });
 
 
@@ -232,6 +235,7 @@ export async function generateWorkoutContent(
     requireActivation: plan.activationCount > 0,
     requireCooldown: plan.cooldownCount > 0,
     mainMin: plan.mainCount[0],
+    ...(input.libraryFill ? { libraryFill: true } : {}),
   };
 
 
@@ -297,6 +301,7 @@ export async function generateWorkoutContent(
           duration_min: input.minutes,
           equipment: input.equipmentMode === "BODYWEIGHT" ? [] : input.selectedEquipment,
           focus: input.focus ?? null,
+          ...(input.libraryFill ? { library_fill: true } : {}),
         },
         all as ComplianceExercise[],
         libMap,
@@ -316,7 +321,10 @@ export async function generateWorkoutContent(
   const enforcedPack = best.enforced;
   // Missing or empty sections are never delivered, whoever asked for the workout.
   const structural = best.hard.filter((i) => /fewer than|Same exercise in two sections|Repeated exercise/.test(i));
-  if (parseCombinedFocus(input.focus).length && (best.hard.length || best.quality.length))
+  // Combined requests follow the same delivery rule as single focuses: every hard
+  // rule (including the balance of both muscle groups) must pass; preference-level
+  // quality notes only choose the best of the rebuilt candidates.
+  if (parseCombinedFocus(input.focus).length && best.hard.length)
     throw new Error("We couldn't build a complete, balanced workout for both selected muscle groups with those settings. Try different equipment or a different duration. Nothing was saved.");
   if (structural.length)
     throw new Error("We couldn't build a complete session with every section for those settings, so nothing was saved. Try different equipment or a different duration.");
