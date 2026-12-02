@@ -52,7 +52,7 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
     h1: "Personalized Workouts Built Around You",
     title: "Personalized Workouts — Online Training Built Around You",
     metaDescription:
-      "SmartyGym builds personalized workouts from your training profile: experience, goals, available time, equipment and limitations. Full sessions with sets, reps, tempo and rest.",
+      "SmartyGym builds personalized workouts from your training profile: experience, goals, available time, equipment and limitations. Full sessions with sets, reps and rest.",
     intro:
       "A personalized workout is not a template with your name on it. On SmartyGym, every session is assembled from your own training profile and from how your last sessions actually went, then written out as a complete workout you can follow from the first warm-up drill to the last cool-down stretch.",
     sections: [
@@ -68,7 +68,7 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
       },
       {
         heading: "How a session is put together",
-        body: "Each generated workout contains a warm-up, an activation block, the main work, a finisher where appropriate, and a cool-down. Every exercise carries sets, reps or work time, tempo, rest, and a demonstration so you never have to guess what the movement looks like.",
+        body: "Each generated workout contains an activation block, the main work, a finisher and a cool-down. Every exercise carries sets, reps or work time, rest, and a demonstration so you never have to guess what the movement looks like.",
       },
       {
         heading: "The workout adapts because you log it",
@@ -102,7 +102,7 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
     h1: "Strength Training Workouts",
     title: "Strength Training Workouts — Personalized Online Strength Plans",
     metaDescription:
-      "Personalized strength training workouts from SmartyGym: compound-led sessions with prescribed sets, reps, tempo and rest, scaled to your experience and your available equipment.",
+      "Personalized strength training workouts from SmartyGym: compound-led sessions with prescribed sets, reps and rest, scaled to your experience and your available equipment.",
     intro:
       "Strength training is the work that makes you able to produce more force: heavier lifts, sturdier joints, better posture and a body that holds up under load. SmartyGym builds strength sessions around the equipment you actually own, from a full rack to a single pair of dumbbells.",
     sections: [
@@ -112,7 +112,6 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
         bullets: [
           "Lower rep ranges and longer rest on the primary lifts",
           "Accessory work programmed for the supporting muscle groups",
-          "Tempo prescribed so each rep is trained, not just completed",
           "Progressive overload driven by what you logged last time",
         ],
       },
@@ -299,10 +298,10 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
     sections: [
       {
         heading: "Scaling without equipment",
-        body: "Without external load, difficulty comes from leverage, range, tempo and density. The generator uses all four, so the same movement can serve a first-week beginner and an advanced trainee at different variations.",
+        body: "Without external load, difficulty comes from leverage, range, volume and density. The generator uses all four, so the same movement can serve a first-week beginner and an advanced trainee at different variations.",
         bullets: [
           "Harder or easier variations of the same pattern",
-          "Slower tempo and longer time under tension",
+          "More reps, more rounds or longer work time",
           "Shorter rest to raise the demand of a familiar circuit",
           "Unilateral versions when the bilateral one is too easy",
         ],
@@ -319,7 +318,7 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
     faq: [
       {
         q: "Can I build strength with only bodyweight training?",
-        a: "Yes, particularly at beginner and intermediate levels, by progressing to harder variations and controlling tempo. Adding external load eventually becomes the simpler route for maximal strength.",
+        a: "Yes, particularly at beginner and intermediate levels, by progressing to harder variations and more volume. Adding external load eventually becomes the simpler route for maximal strength.",
       },
       {
         q: "How long is a bodyweight session?",

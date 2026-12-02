@@ -30,7 +30,7 @@ const BASE_PAGE_KEYWORDS: Record<string, string[]> = {
     "main workout",
     "finisher",
     "cool down",
-    "sets reps tempo rest",
+    "sets reps rest",
     "exercise demonstrations",
     "workout player",
     "session debrief",
