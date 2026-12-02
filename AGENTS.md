@@ -42,7 +42,7 @@
 - Announcement panels share a browser-only timing coordinator: mobile advances scheduled gaps only while no announcement/dialog is open, desktop keeps independent timers; Gift uses a blocking blurred backdrop and panels retain separate viewport-height-limited desktop regions — why: mobile never stacks announcements and desktop layout stays unchanged.
 - Mass emails use Resend dedupe; others use managed sending. All signatures share email-brand and EmailBrandFooter — why: reliable delivery, consistent branding.
 - Insights shares one report across app, inbox and email; no Insights PDF — why: parity/privacy.
-- Logbook mounts Insights above view content, outside ProgressSection — why: persistent entry across tabs.
+- Logbook: briefing then Insights under PageHeader, above tabs — why: consistent order.
 - Workout sharing rechecks public originals and captures only WorkoutDisplay headers; blog sharing uses canonical article links and the same header capture — why: native pictures without private prescriptions.
 - Interval/round steps log one set_logs row per interval (interval_index), count from statedIntervals in parse-steps.ts — why: training load sums every interval actually done, never one.
 - Workout player uses fixed media/prescription/action/anchor zones and player-flow for set targets/rest; confirmations reuse set_logs and never auto-log timer finishes — why: stable controls and actual performed work.

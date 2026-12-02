@@ -100,6 +100,7 @@ import { belongsInLogbook } from "@/lib/logbook/rows";
 import { getSessionLoads } from "@/lib/performance.functions";
 import { ProgressSection } from "@/components/progress/ProgressSection";
 import { InsightsCard } from "@/components/progress/InsightsSection";
+import { MobileWeeklyActivity } from "@/components/home/MobileWeeklyActivity";
 import { SessionDebriefDialog } from "@/components/workout/SessionDebriefDialog";
 import { PendingGenerationCard } from "@/components/workout/PendingGenerationCard";
 import { getSessionFeedback, type SessionFeedback } from "@/lib/feedback.functions";
@@ -1182,6 +1183,10 @@ function LogbookContent() {
         subtitle="Your complete training record, with workouts, performance, progress, records and planning in one place."
       />
 
+      <div className="mt-4"><MobileWeeklyActivity hideArrow /></div>
+
+      <InsightsCard />
+
       <PendingGenerationCard />
 
       {/* Three views, one line on every width. */}
@@ -1202,8 +1207,6 @@ function LogbookContent() {
           </Button>
         ))}
       </div>
-
-      <InsightsCard />
 
       {view === "progress" ? (
         <div className="mt-4">
