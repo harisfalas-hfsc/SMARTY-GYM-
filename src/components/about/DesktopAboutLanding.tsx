@@ -1,5 +1,4 @@
 import { iconTone } from "@/lib/icon-tone";
-import { MobileWeeklyActivity } from "@/components/home/MobileWeeklyActivity";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronRight, type LucideIcon } from "lucide-react";
@@ -384,7 +383,6 @@ export function DesktopAboutLanding({ page = "home", workoutCount = 0 }: { page?
             </div>}
           </div>
         </div>
-        {page === "home" && <div className="absolute inset-x-0 bottom-[8%] z-10 mx-auto w-full max-w-7xl px-8"><MobileWeeklyActivity desktop /></div>}
       </section>
 
       {page === "home" ? (
