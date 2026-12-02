@@ -1,0 +1,1 @@
+- Exercise Library filter menus come from getLibraryFilterOptions in the route loader (lower-cased, deduplicated) and filters match case-insensitively; the page opens on All preferences and never waits for like/dislike data unless that filter is chosen — why: menus were empty on phones and "Back"/"back" split results.
