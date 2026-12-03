@@ -1,9 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PenLine } from "lucide-react";
+import {
+  Activity,
+  Award,
+  Building2,
+  Dumbbell,
+  GraduationCap,
+  HeartPulse,
+  Move3d,
+  PenLine,
+  Rocket,
+  ShieldCheck,
+  Stethoscope,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import harisPhoto from "@/assets/haris-falas-coach.jpg";
 import { PageHeader } from "@/components/PageHeader";
+import { iconTone } from "@/lib/icon-tone";
+import { cn } from "@/lib/utils";
 
 const URL = "https://smartygym.com/haris-falas";
 const TITLE =
@@ -131,23 +148,61 @@ export const Route = createFileRoute("/haris-falas")({
   component: CoachProfilePage,
 });
 
-const QUALIFICATIONS = [
-  "Sports Scientist specialised in Football Performance",
-  "Strength and Conditioning Coach",
-  "MBA in Marketing",
-  "EXOS Performance and Rehab Specialist",
-  "FMS Specialist",
-  "ACE Medical Exercise Specialist",
-  "NSCA CSCS",
+type BulletItem = {
+  key: string;
+  icon: LucideIcon;
+  label: React.ReactNode;
+};
+
+const QUALIFICATIONS: BulletItem[] = [
+  { key: "sports-science-football", icon: Activity, label: "Sports Scientist specialised in Football Performance" },
+  { key: "strength-conditioning", icon: Dumbbell, label: "Strength and Conditioning Coach" },
+  { key: "mba-marketing", icon: GraduationCap, label: "MBA in Marketing" },
+  { key: "exos-specialist", icon: HeartPulse, label: "EXOS Performance and Rehab Specialist" },
+  { key: "fms-specialist", icon: Move3d, label: "FMS Specialist" },
+  { key: "ace-medical-exercise", icon: Stethoscope, label: "ACE Medical Exercise Specialist" },
+  { key: "nsca-cscs", icon: Award, label: "NSCA CSCS" },
 ];
 
-function Bullets({ items }: { items: React.ReactNode[] }) {
+const EXPERIENCE: BulletItem[] = [
+  { key: "elite-football-coach", icon: Trophy, label: "Strength and Conditioning Coach in elite football" },
+  { key: "top-level-teams", icon: Users, label: "Worked with top-level football teams" },
+  { key: "performance-programs", icon: ShieldCheck, label: "Designed performance programs and injury-prevention systems" },
+  {
+    key: "hfsc-founder",
+    icon: Building2,
+    label: (
+      <>
+        Founder and Head Coach of{" "}
+        <a
+          href="https://hfsc.eu/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-primary"
+        >
+          HFSC
+        </a>
+      </>
+    ),
+  },
+  { key: "smartygym-founder", icon: Rocket, label: "Founder of SMARTYGYM" },
+];
+
+function Bullets({ items }: { items: BulletItem[] }) {
   return (
-    <ul className="space-y-3">
-      {items.map((item, i) => (
-        <li key={i} className="flex items-start gap-3 text-sm sm:text-base">
-          <span className="mt-1 shrink-0 text-primary">•</span>
-          <span className="min-w-0">{item}</span>
+    <ul className="space-y-4">
+      {items.map((item) => (
+        <li key={item.key} className="flex items-center gap-3 text-sm sm:text-base">
+          <span
+            className={cn(
+              "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border",
+              iconTone(item.key),
+            )}
+            aria-hidden="true"
+          >
+            <item.icon className="h-4 w-4" />
+          </span>
+          <span className="min-w-0">{item.label}</span>
         </li>
       ))}
     </ul>
@@ -199,25 +254,7 @@ function CoachProfilePage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Bullets
-              items={[
-                "Strength and Conditioning Coach in elite football",
-                "Worked with top-level football teams",
-                "Designed performance programs and injury-prevention systems",
-                <>
-                  Founder and Head Coach of{" "}
-                  <a
-                    href="https://hfsc.eu/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-primary"
-                  >
-                    HFSC
-                  </a>
-                </>,
-                "Founder of SMARTYGYM",
-              ]}
-            />
+            <Bullets items={EXPERIENCE} />
           </CardContent>
         </Card>
       </div>
@@ -225,15 +262,11 @@ function CoachProfilePage() {
 
       <div className="mt-10 flex flex-col items-center gap-3">
         <Button asChild size="lg" className="font-extrabold uppercase">
-          <Link to="/create-your-own-workout">Create your own workout</Link>
+          <Link to="/founder-note">
+            <PenLine className="mr-2 h-4 w-4" />
+            A note from the founder
+          </Link>
         </Button>
-        <Link
-          to="/founder-note"
-          className="inline-flex items-center gap-2 text-sm font-bold text-primary"
-        >
-          <PenLine className="h-4 w-4" />
-          A note from the founder
-        </Link>
         <p className="text-sm text-muted-foreground">
           Train with confidence under expert guidance
         </p>
