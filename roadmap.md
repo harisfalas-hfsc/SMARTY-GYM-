@@ -1,5 +1,9 @@
 # Roadmap
 
+## Workout Structure & Session Anatomy guide
+- [x] Add a distinct Training Hub guide about exercise order, sets, reps, rest and category-appropriate session structure, preserving generation rules and existing pages.
+- [x] Training Hub opens the guide and its workout-creator link on desktop and mobile; title, description, canonical and FAQ expansion verified. Direct phone load has no horizontal overflow; 26 SEO tests pass and preview build OK. Existing workout rules and records unchanged; publish required.
+
 ## Full-library offline HTML player
 - [x] Package every selected workout with deduplicated local binary animations and covers; retain complete standalone player and original content, without account writes.
 - [ ] Verify full 583-workout download and extracted player with network disabled; run export tests and check preview health.

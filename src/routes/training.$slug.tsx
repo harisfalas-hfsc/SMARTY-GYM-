@@ -121,7 +121,7 @@ function TopicPage() {
           </SmartyCard>
         ))}
 
-        <SmartyCard tone={visual.tone} eyebrow="Session structure" eyebrowIcon={visual.Icon} title="How every SmartyGym session flows">
+        <SmartyCard tone={visual.tone} eyebrow="Session structure" eyebrowIcon={visual.Icon} title={topic.slug === "workout-structure" ? "Session flow — with a finisher when appropriate" : "How every SmartyGym session flows"}>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {SESSION_FLOW.map((step, i) => (
               <li key={step.name} className="rounded-lg border border-border p-3">

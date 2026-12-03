@@ -1,8 +1,9 @@
-import { Dumbbell, Flame, HeartPulse, Home, Move3d, Sparkles, User, Wifi, Zap, CalendarDays, type LucideIcon } from "lucide-react";
+import { Dumbbell, Flame, HeartPulse, Home, Move3d, Sparkles, User, Wifi, Zap, CalendarDays, ListOrdered, type LucideIcon } from "lucide-react";
 import type { SmartyTone } from "@/components/SmartyCard";
 
 /** Visual identity for each public training topic (icons reuse the category icons). */
 export const TOPIC_VISUALS: Record<string, { Icon: LucideIcon; tone: SmartyTone }> = {
+  "workout-structure": { Icon: ListOrdered, tone: "cyan" },
   "personalized-workouts": { Icon: User, tone: "cyan" },
   "strength-training": { Icon: Dumbbell, tone: "blue" },
   "cardio-workouts": { Icon: HeartPulse, tone: "pink" },

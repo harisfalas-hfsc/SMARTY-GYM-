@@ -47,6 +47,98 @@ const START_LINKS: TopicLink[] = [
 
 export const TRAINING_TOPICS: TrainingTopic[] = [
   {
+    slug: "workout-structure",
+    eyebrow: "Workout planning",
+    h1: "Workout Structure & Session Anatomy",
+    title: "Workout Structure: Exercise Order, Sets & Reps | SmartyGym",
+    metaDescription:
+      "Learn how to structure a workout: exercise order, sets, reps and rest, from activation to cool-down. Plan a balanced session with SmartyGym.",
+    intro:
+      "A useful workout is more than a list of exercises. It has a purpose, a sensible order and an amount of work you can perform well and recover from. This guide explains the anatomy of one session: how to arrange movements, read sets and reps, allow for rest and finish without adding unnecessary volume.",
+    sections: [
+      {
+        heading: "Start with the purpose of today's session",
+        body: "Choose what you want this session to train before choosing individual exercises. Strength, muscle building, conditioning and recovery are different demands; they should not all compete for priority in one workout. Consider your experience, equipment, available time and limitations, then choose a focus that fits those conditions.",
+        bullets: [
+          "For a specific-muscle session, choose movements that actually train that muscle.",
+          "For an upper-body, lower-body or full-body session, spread the work across the relevant muscles and movement patterns.",
+          "Combining two muscle groups means sharing the session's workload, not doubling it.",
+        ],
+      },
+      {
+        heading: "Activation prepares you for the main work",
+        body: "Begin with preparation relevant to the muscles, joints and movements you will use. Activation should help you enter the main workout ready to move, rather than leave you tired before the work begins. Preparation for a lower-body session will not look identical to preparation for an upper-body session.",
+      },
+      {
+        heading: "How to choose exercise order",
+        body: "In a strength or muscle-building session, place the movement that matters most to your goal while you are fresh. Larger multi-joint movements commonly come before smaller accessory movements, but the session's priority matters more than a rigid rule. Avoid using several near-identical variations simply to make the list longer.",
+        bullets: [
+          "Organise broad sessions around a useful spread of movements, such as pushing, pulling, knee-dominant and hip-dominant work.",
+          "Choose accessories that complement the main work rather than duplicate it.",
+          "For conditioning, choose an order that preserves flow and allows safe transitions with the equipment you have.",
+        ],
+      },
+      {
+        heading: "What sets and reps mean",
+        body: "A repetition is one completed movement; a set is a group of repetitions performed before resting. For example, 3 sets of 8 reps means three separate groups of eight, with the prescribed rest between them: 24 repetitions in total. This is a reading example, not a prescription for every exercise or person.",
+        bullets: [
+          "Read the full line: exercise, sets, reps or work time, side when stated, and rest.",
+          "For unilateral movements, follow the stated each-side instruction rather than guessing whether the count is shared.",
+          "Timed work and rounds describe a different format; do not treat every interval as a conventional rep-based set.",
+        ],
+      },
+      {
+        heading: "Choose the dose and leave room for rest",
+        body: "There is no single set-and-rep scheme that suits every goal, movement and training level. Load, repetitions, sets and rest work together. Choose a workload you can complete with sound form, and allow enough recovery to maintain the quality of the next set. More exercises or shorter rest do not automatically make a better workout.",
+        bullets: [
+          "Count rest and equipment transitions when planning how long you will be training.",
+          "If time is limited, reduce unnecessary work rather than rushing every set.",
+          "When progressing, change the workload deliberately instead of adding sets, reps and exercises all at once.",
+        ],
+      },
+      {
+        heading: "Finish appropriately, then cool down",
+        body: "A finisher is a purposeful closing work block, not an obligation to exhaust yourself. Its place depends on the training category: Pilates, Mobility & Stability and Recovery do not include a finisher. After the main work and any appropriate finisher, use easy movement and stretches relevant to the muscles you trained for the cool-down.",
+      },
+      {
+        heading: "Put the structure into practice with SmartyGym",
+        body: "In Create Your Own Workout, choose Build It Yourself to select exercises and enter your own prescriptions, or use Smarty Coach for a session built around your training profile. Browse the exercise library for movement demonstrations, then keep a record of what you actually performed in your Logbook. Use that record to judge progress instead of measuring a session only by how tiring it felt.",
+      },
+    ],
+    faq: [
+      {
+        q: "What order should exercises go in a workout?",
+        a: "Prepare with activation first. In the main workout, prioritise the movement most important to your goal, then use complementary exercises. Add a finisher only when appropriate to the category, and finish with a cool-down.",
+      },
+      {
+        q: "How many sets and reps should I plan?",
+        a: "The right amount depends on your goal, level, exercise, load and recovery. There is no universal number. Plan sets, reps or work time together with rest, and keep the total workload appropriate to the session.",
+      },
+      {
+        q: "Can I train chest and back in the same session?",
+        a: "Yes. Share the available workload between the two muscle groups and choose movements that cover both. Combining focuses should not turn one planned session into two full workouts added together.",
+      },
+      {
+        q: "Does every workout need a finisher?",
+        a: "No. A finisher must fit the purpose and category of the session. SmartyGym's Pilates, Mobility & Stability and Recovery workouts do not include one.",
+      },
+      {
+        q: "How is this different from a personalized-workout guide?",
+        a: "This guide explains how one session is organised and how to read its workload. The personalized-workout guide explains how SmartyGym builds a session around your profile, equipment and goals.",
+      },
+    ],
+    related: [
+      { to: "/training/personalized-workouts", label: "Personalized workouts" },
+      { to: "/training/strength-training", label: "Strength training" },
+      { to: "/training/workout-programs", label: "Workout programs" },
+    ],
+    appLinks: [
+      { to: "/create-your-own-workout", label: "Create your own workout" },
+      { to: "/exercise-library", label: "Explore exercise demonstrations" },
+      { to: "/wod", label: "Follow the Workout of the Day" },
+    ],
+  },
+  {
     slug: "personalized-workouts",
     eyebrow: "Personalized training",
     h1: "Personalized Workouts Built Around You",
