@@ -4,3 +4,5 @@
 
 - Workout document downloads stream one workout at a time with per-workout compressed JPEG/object-URL cleanup and optional pictures; no aggregate HTML-size cutoff — why: large exports do not retain the entire photo library in browser memory.
 - Offline workout HTML batches: each workout is its own self-contained HTML (media embedded via offline-html-assets, bytes cached once on browser-private disk) streamed one by one into ZIP parts of ≤1.5 GB HTML each (auto-saved Part 01, 02…) by createHtmlArchiveWriter; no media folder; linked mode unchanged — why: every file can be shared or moved alone, without holding the library in memory, and every ZIP stays under the 4 GB limit Windows enforces.
+
+- Exercise guide titles/descriptions/intent phrases come only from src/lib/seo/exercise-meta.ts — why: all 1,300+ guide pages share one tested search formula.

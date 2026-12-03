@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ChevronRight, Dumbbell, Library } from "lucide-r
 import { getExerciseLanding } from "@/lib/seo/exercise-public.functions";
 import type { ExerciseLink, WorkoutLink } from "@/lib/seo/exercise-public.server";
 import { SITE_URL } from "@/lib/seo/site";
+import { exerciseDescription, exerciseIntentNames, exerciseTitle } from "@/lib/seo/exercise-meta";
 import { ExerciseGif } from "@/components/ExerciseGif";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,17 +26,16 @@ export const Route = createFileRoute("/exercise-library_/$slug")({
     }
     const ex = loaderData.exercise;
     const name = capitalizeWords(ex.name);
-    const title = `${name} – How To, Muscles Worked | SmartyGym`;
-    const muscles = [ex.target_muscle, ...(ex.secondary_muscles ?? [])].filter(Boolean).join(", ");
-    const description =
-      ex.description?.trim() ||
-      `${name}: how to perform it step by step${muscles ? `, muscles worked (${muscles})` : ""}${ex.equipment ? `, equipment: ${ex.equipment}` : ""}. From the SmartyGym exercise library.`;
+    const title = exerciseTitle(ex.name);
+    const description = exerciseDescription(ex);
+    const intents = exerciseIntentNames(ex.name);
     const related = [...loaderData.sameMuscle, ...loaderData.sameEquipment];
     return {
       meta: [
         { title },
         { name: "description", content: description },
-        { name: "robots", content: "index, follow, max-image-preview:large" },
+        { name: "keywords", content: [ex.name, ...intents].join(", ") },
+        { name: "robots", content: "index, follow, max-image-preview:large, max-video-preview:-1" },
         { property: "og:site_name", content: "SmartyGym" },
         { property: "og:title", content: title },
         { property: "og:description", content: description },
@@ -56,6 +56,7 @@ export const Route = createFileRoute("/exercise-library_/$slug")({
                 "@type": "HowTo",
                 "@id": `${url}#howto`,
                 name: `How to do ${name}`,
+                alternateName: intents,
                 description,
                 inLanguage: "en",
                 isPartOf: { "@id": `${SITE_URL}/#website` },
