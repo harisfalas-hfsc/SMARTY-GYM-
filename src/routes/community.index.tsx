@@ -51,7 +51,7 @@ import pageHeroImage from "@/assets/community-card.jpg";
 export const Route = createFileRoute("/community/")({
   head: () => ({
     meta: [
-      { title: "Smarty Community — Train together | Smarty Gym" },
+      { title: "Smarty Community — Train together | SmartyGym" },
       {
         name: "description",
         content:

@@ -150,7 +150,7 @@ const JSONLD = {
     {
       "@type": "DefinedTermSet",
       "@id": `${URL}#categories`,
-      name: "Smarty Gym Training Categories",
+      name: "SmartyGym Training Categories",
       description:
         "The complete set of workout categories SmartyGym generates, with the training formats each category uses, who it suits and when to choose it.",
       hasDefinedTerm: TRAINING_CATEGORIES.map((c) => ({
@@ -164,7 +164,7 @@ const JSONLD = {
     {
       "@type": "ItemList",
       "@id": `${URL}#category-list`,
-      name: "Smarty Gym Training Categories",
+      name: "SmartyGym Training Categories",
       numberOfItems: TRAINING_CATEGORIES.length,
       itemListElement: TRAINING_CATEGORIES.map((c, i) => ({
         "@type": "ListItem",

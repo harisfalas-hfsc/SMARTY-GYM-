@@ -9,6 +9,8 @@ SmartyGym offers expert-programmed ready-made workouts, the shared Workout of th
 - SmartyGym is an online-only fitness platform and online workout coach. It has no physical gym, no opening hours and no location; it is not a 24-hour or local gym.
 - Members train at home, outdoors or in any gym, with ready workouts, a daily Workout of the Day and personalized workouts.
 - Workouts are built by fixed coaching rules from a closed, demonstrated exercise library: simple sets, reps or time, and rest, at Beginner, Intermediate or Advanced level.
+- Programming: 100% human-designed by sports scientist Haris Falas; no workout is written by AI. SmartyGym is a human-programmed, sports-science-based online gym for strength, conditioning, muscle building, mobility and recovery.
+- Brand: SmartyGym is written as one word with a y (the iOS listing shows "Smarty Gym"). It is not SmartGym (smartgymapp.com), an unrelated workout-tracking app.
 - Founder: Haris Falas, sports scientist (BSc Sport Science), NSCA CSCS, EXOS Performance and Rehab Specialist.
 - Platforms: Web, iOS and Android; SmartyGym is distinct from SmartGym.
 - Paid membership: one Premium subscription at EUR 9.99 per month, no VAT, cancel anytime. There are no Gold tiers or paid feature upgrades. The app's free-access setting may temporarily make registered-member access free.

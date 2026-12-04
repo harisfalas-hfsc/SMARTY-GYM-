@@ -47,13 +47,13 @@ export const Route = createFileRoute("/shared-workouts")({
       { property: "og:title", content: "Shared Workouts — SMARTYGYM" },
       {
         property: "og:description",
-        content: "Browse and filter every workout shared by Smarty Gym members.",
+        content: "Browse and filter every workout shared by SmartyGym members.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://smartygym.com/shared-workouts" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Shared Workouts — SMARTYGYM" },
-      { name: "twitter:description", content: "Browse and filter every workout shared by Smarty Gym members." },
+      { name: "twitter:description", content: "Browse and filter every workout shared by SmartyGym members." },
     ],
     links: [{ rel: "canonical", href: "https://smartygym.com/shared-workouts" }],
     scripts: [

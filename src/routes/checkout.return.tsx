@@ -8,17 +8,17 @@ export const Route = createFileRoute("/checkout/return")({
   }),
   head: () => ({
     meta: [
-      { title: "Membership confirmed — Smarty Gym" },
+      { title: "Membership confirmed — SmartyGym" },
        { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content:
-          "Your Smarty Gym membership is active. Head back to Smarty Coach and create your next personalized workout.",
+          "Your SmartyGym membership is active. Head back to Smarty Coach and create your next personalized workout.",
       },
-      { property: "og:title", content: "Membership confirmed — Smarty Gym" },
+      { property: "og:title", content: "Membership confirmed — SmartyGym" },
       {
         property: "og:description",
-        content: "Your Smarty Gym membership is active — start training today.",
+        content: "Your SmartyGym membership is active — start training today.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

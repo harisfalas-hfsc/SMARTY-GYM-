@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 
 const URL = "https://smartygym.com/haris-falas";
 const TITLE =
-  "Haris Falas — Sports Scientist & Strength Coach | Smarty Gym";
+  "Haris Falas — Sports Scientist & Strength Coach | SmartyGym";
 const DESCRIPTION =
   "Haris Falas: BSc Sport Science, EXOS Performance Specialist, 20+ years in strength & conditioning and elite football. The training philosophy behind Smarty Coach.";
 
@@ -120,6 +120,7 @@ export const Route = createFileRoute("/haris-falas")({
                 URL,
                 "https://www.instagram.com/thesmartygym",
                 "https://smartygym.com",
+                "https://hfsc.eu/",
               ],
               worksFor: { "@id": "https://smartygym.com/#organization" },
             },

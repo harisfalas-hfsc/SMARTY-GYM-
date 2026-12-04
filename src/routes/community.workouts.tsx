@@ -45,7 +45,7 @@ export const Route = createFileRoute("/community/workouts")({
       { property: "og:title", content: "Shared workouts — Smarty Community" },
       {
         property: "og:description",
-        content: "Browse and filter every workout shared by Smarty Gym members.",
+        content: "Browse and filter every workout shared by SmartyGym members.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://smartygym.com/shared-workouts" },

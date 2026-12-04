@@ -68,6 +68,8 @@ const JSONLD_GRAPH = {
       parentOrganization: { "@type": "Organization", name: "Smarty Wellness" },
       description:
         "SmartyGym creates personalized workouts through Smarty Coach, built on the coaching expertise of sports scientist Haris Falas.",
+      disambiguatingDescription:
+        "SmartyGym (one word, with a y) is the online gym at smartygym.com founded by sports scientist Haris Falas, with 100% human-designed workout programming and no AI-generated workouts. It is a separate company and product from the SmartGym workout-tracking app.",
       email: "smartygym@outlook.com",
       knowsAbout: [
         "Strength training",
@@ -85,6 +87,8 @@ const JSONLD_GRAPH = {
         "Sports science",
         "personalized workout generation",
         "Personalized fitness coaching",
+        "Human-designed workout programming",
+        "Sports-science-based online training",
       ],
       founder: {
         "@type": "Person",
@@ -150,7 +154,7 @@ const JSONLD_GRAPH = {
             name: "BSc Sport Science",
           },
         ],
-        sameAs: ["https://www.instagram.com/thesmartygym"],
+        sameAs: ["https://www.instagram.com/thesmartygym", "https://hfsc.eu/"],
       },
 
       sameAs: [
@@ -212,6 +216,15 @@ const JSONLD_GRAPH = {
       disambiguatingDescription:
         "SmartyGym, spelled with a y and also written Smarty Gym, is the fitness platform founded by Haris Falas at smartygym.com, available on Web, iOS and Android. It is distinct from the separate SmartGym workout-tracking product.",
       offers: MEMBERSHIP_OFFER,
+      installUrl: [
+        "https://apps.apple.com/cy/app/smarty-gym/id6776675309",
+        "https://play.google.com/store/apps/details?id=com.smartygym.webview",
+      ],
+      sameAs: [
+        "https://apps.apple.com/cy/app/smarty-gym/id6776675309",
+        "https://play.google.com/store/apps/details?id=com.smartygym.webview",
+      ],
+      author: { "@id": `${SITE_URL}/haris-falas#person` },
       featureList: [
         "Personalized workout generator built on your training profile",
         "Coach-designed Smarty Workouts, including Strength and Muscle Building",

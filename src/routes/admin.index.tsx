@@ -63,11 +63,11 @@ export const Route = createFileRoute("/admin/")({
   component: AdminPage,
   head: () => ({
     meta: [
-      { title: "Admin | Smarty Gym" },
-      { name: "description", content: "Administration panel for Smarty Gym." },
+      { title: "Admin | SmartyGym" },
+      { name: "description", content: "Administration panel for SmartyGym." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Admin | Smarty Gym" },
-      { property: "og:description", content: "Administration panel for Smarty Gym." },
+      { property: "og:title", content: "Admin | SmartyGym" },
+      { property: "og:description", content: "Administration panel for SmartyGym." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

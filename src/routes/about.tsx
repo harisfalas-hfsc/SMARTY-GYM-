@@ -76,9 +76,9 @@ export const Route = createFileRoute("/about")({
             {
               "@type": "AboutPage",
               url: "https://smartygym.com/about",
-              name: "About Smarty Gym — Your Fitness Coach",
+              name: "About SmartyGym — Your Fitness Coach",
               description:
-                "Smarty Gym is not another workout app. Smarty Coach is a fitness coach built around the sports science of Haris Falas.",
+                "SmartyGym is not another workout app. Smarty Coach is a fitness coach built around the sports science of Haris Falas.",
               inLanguage: "en",
               isPartOf: { "@id": "https://smartygym.com/#website" },
               mainEntity: { "@id": "https://smartygym.com/#organization" },

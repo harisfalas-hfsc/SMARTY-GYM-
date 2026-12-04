@@ -48,10 +48,10 @@ import { SignInDetails } from "@/components/account/SignInDetails";
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
     meta: [
-      { title: "My account — Smarty Gym" },
+      { title: "My account — SmartyGym" },
       {
         name: "description",
-        content: "Manage your Smarty Gym account, profile details and sign-in.",
+        content: "Manage your SmartyGym account, profile details and sign-in.",
       },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "My account — SMARTYGYM" },
