@@ -1,3 +1,4 @@
+import { stripDashes } from "@/lib/blog/no-dashes";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CronJobConfig } from "@/lib/cron/jobs.server";
 import { TRAINING_TOPIC_SLUGS } from "@/lib/seo/training-topics";
@@ -239,7 +240,8 @@ REQUIREMENTS:
 ${SUGGESTED_LINKS.map((l) => `  ${l}`).join("\n")}
 9. Make content evidence-based, citing studies or scientific principles where relevant
 10. Write in a professional but accessible tone
-11. Do NOT include the title as an H1 in the content — it is displayed separately
+11. Do NOT include the title as an H1 in the content, it is displayed separately
+12. NEVER use em dashes (—) or en dashes (–) anywhere. Use commas, periods or colons instead.
 
 VALID INTERNAL LINKS — ONLY use links from this list. Do NOT invent or guess any URLs:
 ${VALID_PATHS.map((p) => `  ${p}`).join("\n")}
@@ -296,9 +298,9 @@ RESPOND WITH EXACTLY THIS JSON FORMAT (no markdown, no code blocks, just raw JSO
         continue;
       }
       parsed = {
-        title: candidate.title.trim(),
-        excerpt: (candidate.excerpt || candidate.title).trim(),
-        content: candidate.content,
+        title: stripDashes(candidate.title.trim(), "title"),
+        excerpt: stripDashes((candidate.excerpt || candidate.title).trim()),
+        content: stripDashes(candidate.content),
       };
       break;
     } catch (e) {

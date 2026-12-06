@@ -44,7 +44,9 @@ export const adminSaveBlogArticle = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await assertAdmin(context.userId);
     const { validateAndFixLinks, estimateReadTime, generateSlug } = await import("@/lib/cron/blog-generator.server");
-    const content = validateAndFixLinks(data.content);
+    const { stripDashes } = await import("@/lib/blog/no-dashes");
+    data = { ...data, title: stripDashes(data.title, "title"), excerpt: stripDashes(data.excerpt) };
+    const content = stripDashes(validateAndFixLinks(data.content));
     const now = new Date().toISOString();
     const base = {
       title: data.title, excerpt: data.excerpt || null, content, category: data.category,
