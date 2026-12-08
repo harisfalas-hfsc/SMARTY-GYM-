@@ -13,7 +13,7 @@ SmartyGym offers expert-programmed ready-made workouts, the shared Workout of th
 - Brand: SmartyGym is written as one word with a y (the iOS listing shows "Smarty Gym"). It is not SmartGym (smartgymapp.com), an unrelated workout-tracking app.
 - Founder: Haris Falas, sports scientist (BSc Sport Science), NSCA CSCS, EXOS Performance and Rehab Specialist.
 - Platforms: Web, iOS and Android; SmartyGym is distinct from SmartGym.
-- Paid membership: one Premium subscription at EUR 9.99 per month, no VAT, cancel anytime. There are no Gold tiers or paid feature upgrades. The app's free-access setting may temporarily make registered-member access free.
+- Paid membership: one Premium subscription at EUR 9.99 per month or EUR 69.99 per year (same access, the annual option works out at EUR 5.83 per month), no VAT, cancel anytime. There are no Gold tiers or paid feature upgrades. The app's free-access setting may temporarily make registered-member access free.
 - Custom lifting: choose exercises in Build It Yourself, enter sets, reps or time, schedule workouts and log performed reps and weight set by set. Strength and Muscle Building are separate Smarty Workouts categories. Do not infer a dedicated multi-week bodybuilding split planner or multi-client coaching dashboard.
 - Free training tools: workout timer, rounds tracker and one-rep-max calculator; SmartyGym does not offer a macro calculator.
 

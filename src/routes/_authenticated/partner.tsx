@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { getMyPartnerDashboard } from "@/lib/partners/partners.functions";
-import { euros } from "@/lib/partners/commission";
+import { commissionLabel, euros, partnerPlanShares } from "@/lib/partners/commission";
 import { downloadPayoutReceipt } from "@/lib/partners/receipt";
 
 export const Route = createFileRoute("/_authenticated/partner")({
@@ -44,7 +44,9 @@ function PartnerPage() {
   const paid = payouts.reduce((s, x) => s + x.amount_cents, 0);
   const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
   const thisMonth = commissions.filter((c) => Date.parse(c.paid_at) >= monthStart.getTime());
-  const perMember = Math.round((999 / (1 + p.vat_rate)) * p.share_rate);
+  const shares = partnerPlanShares(p.share_rate, p.vat_rate);
+  const activeAnnual = d.activeAnnual ?? 0;
+  const monthlyShare = (activeCount - activeAnnual) * shares.monthly.commissionCents + Math.round((activeAnnual * shares.annual.commissionCents) / 12);
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 px-4 pb-24 pt-4">
@@ -62,17 +64,17 @@ function PartnerPage() {
         <Card label="Link clicks" value={String(p.click_count)} />
         <Card label="Sign-ups" value={String(d.signups)} />
         <Card label="Active subscribers" value={String(activeCount)} />
-        <Card label="Monthly recurring share" value={euros(activeCount * perMember)} />
+        <Card label="Monthly recurring share" value={euros(monthlyShare)} />
         <Card label="Earned this month" value={euros(thisMonth.reduce((s, c) => s + c.commission_cents, 0))} />
         <Card label="Balance due" value={euros(earned - paid)} />
       </div>
-      <p className="text-xs text-muted-foreground">You receive {Math.round(p.share_rate * 100)}% of net revenue (€9.99 less {Math.round(p.vat_rate * 100)}% VAT) — {euros(perMember)} for every paid month, renewals included.</p>
+      <p className="text-xs text-muted-foreground">You receive {Math.round(p.share_rate * 100)}% of net revenue (price less {Math.round(p.vat_rate * 100)}% VAT): {euros(shares.monthly.commissionCents)} for every paid month of a Monthly member and {euros(shares.annual.commissionCents)} for every paid year of an Annual member, renewals included. Monthly recurring share spreads each Annual member over twelve months.</p>
       <section className="rounded-2xl border border-coach-line bg-card p-4">
         <h2 className="font-bold">Activity</h2>
         <div className="mt-2 max-h-72 overflow-y-auto text-sm">
           {commissions.length ? commissions.map((c) => (
             <div key={c.id} className="flex justify-between border-b border-coach-line py-1.5">
-              <span>{new Date(c.paid_at).toLocaleDateString("en-GB")} — {c.kind === "new" ? "New subscriber" : "Monthly renewal"}</span>
+              <span>{new Date(c.paid_at).toLocaleDateString("en-GB")} — {commissionLabel(c.kind, c.gross_cents)}</span>
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">+{euros(c.commission_cents)}</span>
             </div>
           )) : <p className="text-muted-foreground">No paid members yet. Share your link to get started.</p>}

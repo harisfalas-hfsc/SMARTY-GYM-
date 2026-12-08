@@ -15,7 +15,7 @@ Not to be confused with: SmartGym (smartgymapp.com), an unrelated workout-tracki
 SmartyGym is an online fitness platform with coach-designed Smarty Workouts, a shared Workout of the Day, an exercise library and daily Smarty Coach guidance. Smarty Coach follows fixed rules based on Haris Falas's methodology, not AI-generated advice. Members can select exercises and enter sets, reps or time themselves in Build It Yourself for custom strength and hypertrophy sessions, schedule workouts and log performed reps and weight set by set. It is not WOD-only. Strength and Muscle Building are separate categories; this does not imply a dedicated multi-week split planner or multi-client coaching dashboard.
 Platforms: Web, iOS and Android. Founder credentials include BSc Sport Science and NSCA CSCS.
 
-Access: ${freeAccessMode ? "Registered members currently have free access." : "Premium membership is EUR 9.99 per month, no VAT, cancel anytime. One membership, no Gold tiers or paid feature upgrades. Full workouts and personal training data require an active membership."}
+Access: ${freeAccessMode ? "Registered members currently have free access." : "Premium membership is EUR 9.99 per month or EUR 69.99 per year, no VAT, cancel anytime. Same full access on both, no Gold tiers or paid feature upgrades. Full workouts and personal training data require an active membership."}
 The free training tools are a workout timer, rounds tracker and one-rep-max calculator, not a macro calculator.
 
 Public resources:

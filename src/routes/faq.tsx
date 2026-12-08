@@ -14,7 +14,7 @@ import { getSmartyWorkoutCounts } from "@/lib/smarty-workouts.functions";
 const URL = "https://smartygym.com/faq";
 const TITLE = "SmartyGym FAQ — Smarty Coach, workouts & training";
 const DESCRIPTION =
-  "SmartyGym answers: Workout of the Day, Smarty Workouts, Smarty Ritual, Create Your Own Workout, Smarty Coach, training load, readiness, check-ins, progress and €9.99/month membership.";
+  "SmartyGym answers: Workout of the Day, Smarty Workouts, Smarty Ritual, Create Your Own Workout, Smarty Coach, training load, readiness, check-ins, progress and membership from €9.99/month or €69.99/year.";
 
 const itemsWithWorkoutCount = (workoutCount: number): { q: string; a: string }[] => [
   {
@@ -35,7 +35,7 @@ const itemsWithWorkoutCount = (workoutCount: number): { q: string; a: string }[]
   },
   {
     q: "What does it cost?",
-    a: "€9.99 per month. No contract — cancel anytime.",
+    a: "Two memberships with the same full access: €9.99 per month, or €69.99 per year, which works out at €5.83 a month and saves 42%. No contract, cancel anytime.",
   },
   {
     q: "What's included in the subscription?",

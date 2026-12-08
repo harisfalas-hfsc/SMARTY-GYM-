@@ -24,6 +24,10 @@ export type RevenueSubscriber = {
   name: string;
   status: string;
   plan: string;
+  /** Billing period of the plan: "month" or "year". */
+  interval: string;
+  /** Full price charged each period. */
+  price: number;
   amount: number;
   currency: string;
   started_at: string | null;
@@ -53,6 +57,8 @@ export type RevenueReport = {
   to: string;
   mrr: number;
   activeCount: number;
+  monthlyCount: number;
+  annualCount: number;
   trialingCount: number;
   pastDueCount: number;
   canceledCount: number;
@@ -171,6 +177,8 @@ export const adminGetRevenue = createServerFn({ method: "POST" })
 
       let mrr = 0;
       let activeCount = 0;
+      let monthlyCount = 0;
+      let annualCount = 0;
       let trialingCount = 0;
       let pastDueCount = 0;
       let canceledCount = 0;
@@ -186,6 +194,8 @@ export const adminGetRevenue = createServerFn({ method: "POST" })
         else if (status === "canceled" || status === "incomplete_expired") canceledCount++;
         if (status === "active" || status === "trialing") {
           mrr += monthlyAmount(price) * (item?.quantity ?? 1);
+          if (price?.recurring?.interval === "year") annualCount++;
+          else monthlyCount++;
         }
         if (price?.currency) currency = price.currency;
         const customer = sub.customer as Stripe.Customer | string | null;
@@ -203,7 +213,9 @@ export const adminGetRevenue = createServerFn({ method: "POST" })
               ? (customer.name ?? "")
               : "",
           status,
-          plan: price?.lookup_key ?? price?.nickname ?? price?.id ?? "",
+          plan: price?.recurring?.interval === "year" ? "Annual membership" : price?.recurring?.interval === "month" ? "Monthly membership" : (price?.lookup_key ?? price?.nickname ?? price?.id ?? ""),
+          interval: price?.recurring?.interval ?? "month",
+          price: toMajor(price?.unit_amount, price?.currency ?? currency) * (item?.quantity ?? 1),
           amount: monthlyAmount(price) * (item?.quantity ?? 1),
           currency: price?.currency ?? currency,
           started_at: iso(sub.start_date),
@@ -315,6 +327,8 @@ export const adminGetRevenue = createServerFn({ method: "POST" })
           to: to.toISOString(),
           mrr,
           activeCount,
+          monthlyCount,
+          annualCount,
           trialingCount,
           pastDueCount,
           canceledCount,

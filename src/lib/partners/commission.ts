@@ -1,3 +1,5 @@
+import { MEMBERSHIP_PLANS, type MembershipPlan, planOfAmount } from "@/lib/membership-plans";
+
 /** Pure partner-share math. Amounts are integer cents. */
 export const PARTNER_SHARE_RATE = 0.5;
 export const PARTNER_VAT_RATE = 0.19;
@@ -11,6 +13,23 @@ export function partnerCommission(
   const gross = Math.max(0, Math.round(grossCents));
   const net = gross / (1 + vatRate);
   return { netCents: Math.round(net), commissionCents: Math.round(net * shareRate) };
+}
+
+/** The partner share of one paid Monthly and one paid Annual membership, in cents. */
+export function partnerPlanShares(
+  shareRate: number = PARTNER_SHARE_RATE,
+  vatRate: number = PARTNER_VAT_RATE,
+): Record<MembershipPlan, { netCents: number; commissionCents: number }> {
+  return {
+    monthly: partnerCommission(MEMBERSHIP_PLANS.monthly.cents, shareRate, vatRate),
+    annual: partnerCommission(MEMBERSHIP_PLANS.annual.cents, shareRate, vatRate),
+  };
+}
+
+/** Label for one ledger line: which membership was paid and whether it was the first payment. */
+export function commissionLabel(kind: string, grossCents: number): string {
+  const name = MEMBERSHIP_PLANS[planOfAmount(grossCents)].name;
+  return kind === "new" ? `New ${name} subscriber` : `${name} renewal`;
 }
 
 const CODE_RE = /^[a-z0-9][a-z0-9_-]{1,30}$/;

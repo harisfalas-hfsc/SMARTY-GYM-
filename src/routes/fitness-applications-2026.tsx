@@ -14,7 +14,7 @@ import {
 const URL = "https://smartygym.com/fitness-applications-2026";
 const TITLE = "SmartyGym vs Fitness Applications 2026 — Freeletics, Fitbod, Nike, Peloton | SmartyGym";
 const DESC =
-  "SmartyGym compared with Freeletics, Fitbod, Nike Training Club, Peloton, Apple Fitness+ and Centr in 2026: 100% human training by HARIS FALAS, Workout of the Day, Training Load, readiness, Logbook and more for €9.99/month.";
+  "SmartyGym compared with Freeletics, Fitbod, Nike Training Club, Peloton, Apple Fitness+ and Centr in 2026: 100% human training by HARIS FALAS, Workout of the Day, Training Load, readiness, Logbook and more from €9.99/month.";
 
 export const Route = createFileRoute("/fitness-applications-2026")({
   head: () => ({
@@ -117,7 +117,7 @@ function FitnessAppsPage() {
               ))}
               <tr>
                 <td className="p-3 font-semibold">Price</td>
-                <td className="p-3 text-center font-semibold text-primary">€9.99/mo</td>
+                <td className="p-3 text-center font-semibold text-primary">€9.99/mo or €69.99/yr</td>
                 {COMPETITORS.map((c) => (
                   <td key={c.name} className="p-3 text-center text-xs text-muted-foreground">{c.price}</td>
                 ))}

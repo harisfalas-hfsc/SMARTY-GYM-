@@ -6,6 +6,7 @@ import {
   createStripeClient,
   getStripeErrorMessage,
 } from "@/lib/stripe.server";
+import { type MembershipPlan, planOfPriceId } from "@/lib/membership-plans";
 
 type CheckoutSessionResult = { clientSecret: string } | { error: string };
 type PortalSessionResult = { url: string } | { error: string };
@@ -167,6 +168,8 @@ export type MyMembership = {
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
   isAdmin?: boolean;
+  /** Monthly or Annual, for a paid membership; null otherwise. */
+  plan: MembershipPlan | null;
 };
 
 /** The signed-in member's own membership record, used by the account page. */
@@ -182,7 +185,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
     const isAdmin = Boolean(adminRow);
     const { data } = await context.supabase
       .from("subscriptions")
-      .select("provider,status,cancel_at_period_end,current_period_end,provider_customer_id")
+      .select("provider,status,cancel_at_period_end,current_period_end,provider_customer_id,price_id")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -193,7 +196,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
       .gt("premium_ends_at", new Date().toISOString()).limit(1).maybeSingle();
     if (giftError) throw new Error(giftError.message);
     const liveSubscription = data && ["active", "trialing", "past_due"].includes(data.status) && (!data.current_period_end || Date.parse(data.current_period_end) > Date.now());
-    if (gift && !liveSubscription) return { hasBilling: false, status: "active", provider: "smarty_gift", cancelAtPeriodEnd: false, currentPeriodEnd: gift.premium_ends_at, isAdmin };
+    if (gift && !liveSubscription) return { hasBilling: false, status: "active", provider: "smarty_gift", cancelAtPeriodEnd: false, currentPeriodEnd: gift.premium_ends_at, isAdmin, plan: null };
 
     const row = data as
       | {
@@ -202,6 +205,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
           cancel_at_period_end?: boolean | null;
           current_period_end?: string | null;
           provider_customer_id?: string | null;
+          price_id?: string | null;
         }
       | null;
 
@@ -212,6 +216,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
       cancelAtPeriodEnd: Boolean(row?.cancel_at_period_end),
       currentPeriodEnd: row?.current_period_end ?? null,
       isAdmin,
+      plan: row?.provider === "stripe" ? (planOfPriceId(row?.price_id) ?? "monthly") : null,
     };
   });
 

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizePartnerCode } from "./commission";
+import { planOfPriceId } from "@/lib/membership-plans";
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -352,15 +353,19 @@ export const getMyPartnerDashboard = createServerFn({ method: "GET" })
     const { data: refs } = await db.from("partner_referrals").select("user_id").eq("partner_id", partner.id);
     const ids = (refs ?? []).map((r: any) => r.user_id);
     let active = 0;
+    let activeAnnual = 0;
     if (ids.length) {
-      const { data: subs } = await db.from("subscriptions").select("user_id,status,current_period_end").eq("provider", "stripe").eq("environment", "live").in("user_id", ids);
+      const { data: subs } = await db.from("subscriptions").select("user_id,status,current_period_end,price_id").eq("provider", "stripe").eq("environment", "live").in("user_id", ids);
       const now = Date.now();
-      active = new Set((subs ?? []).filter((s: any) => ["active", "trialing", "past_due"].includes(s.status) && (!s.current_period_end || Date.parse(s.current_period_end) > now)).map((s: any) => s.user_id)).size;
+      const live = (subs ?? []).filter((s: any) => ["active", "trialing", "past_due"].includes(s.status) && (!s.current_period_end || Date.parse(s.current_period_end) > now));
+      active = new Set(live.map((s: any) => s.user_id)).size;
+      activeAnnual = new Set(live.filter((s: any) => planOfPriceId(s.price_id) === "annual").map((s: any) => s.user_id)).size;
     }
     return {
       partner: { ...partner, share_rate: Number(partner.share_rate), vat_rate: Number(partner.vat_rate) },
       signups: ids.length,
       active,
+      activeAnnual,
       commissions: (comms ?? []) as LedgerEntry[],
       payouts: (pays ?? []) as PayoutEntry[],
     };

@@ -13,7 +13,7 @@ export const Route = createFileRoute("/llms.txt")({
         } catch { /* Conservative membership description. */ }
         const access = free
           ? "Access: registered members currently have free access."
-          : "Access: premium membership is EUR 9.99 per month; full workouts and personal training data require an active membership.";
+          : "Access: premium membership is EUR 9.99 per month or EUR 69.99 per year, with the same access; full workouts and personal training data require an active membership.";
         return new Response(`${LLMS_STATIC.trimEnd()}\n\n${access}\n`, {
           headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
         });

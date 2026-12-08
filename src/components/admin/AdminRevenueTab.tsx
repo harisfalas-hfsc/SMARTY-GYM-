@@ -165,9 +165,11 @@ export function AdminRevenueTab({ onViewCancelled }: { onViewCancelled?: () => v
       ) : report ? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Monthly recurring revenue" value={money(report.mrr)} help="Active and trialing subscriptions, normalised to a month." />
+            <Stat label="Monthly recurring revenue" value={money(report.mrr)} help="Active and trialing subscriptions, normalised to a month. An Annual member counts as €5.83 a month." />
             <Stat label="Paid in range" value={money(report.grossInRange)} help={`${report.paidInvoices} subscription payments + ${report.giftCount} Smarty Gifts between the selected dates.`} />
             <Stat label="Active subscribers" value={String(report.activeCount)} help="Subscriptions currently billing normally." />
+            <Stat label="Monthly members" value={String(report.monthlyCount)} help="Active members paying €9.99 every month." />
+            <Stat label="Annual members" value={String(report.annualCount)} help="Active members paying €69.99 once a year." />
             <Stat label="On trial" value={String(report.trialingCount)} help="Subscriptions inside a trial period." />
             <Stat label="Payment problems" value={String(report.pastDueCount)} help="Subscriptions past due or unpaid — the provider keeps retrying." />
             <Stat label="Cancelled" value={String(report.canceledCount)} help="Subscriptions that ended. Open members to see ended subscriptions and auto-renewal turned off." onClick={onViewCancelled} />
@@ -223,7 +225,7 @@ export function AdminRevenueTab({ onViewCancelled }: { onViewCancelled?: () => v
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">{money(s.amount)}/mo</span>
+                      <span className="text-sm font-semibold">{money(s.price)}/{s.interval === "year" ? "yr" : "mo"}</span>
                       <Badge
                         variant={
                           s.status === "active" || s.status === "trialing"

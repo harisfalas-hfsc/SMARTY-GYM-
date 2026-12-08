@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { planNotice, planOfPriceId } from "@/lib/membership-plans";
 
 type DB = SupabaseClient;
 
@@ -46,11 +47,11 @@ export async function runRenewalReminders(db: DB): Promise<number> {
   const horizon = new Date(now + 3 * DAY_MS + 60 * 60 * 1000).toISOString();
 
   // Read every matching member, 1,000 at a time — no upper cap.
-  const rows: Array<{ user_id: string; current_period_end: string }> = [];
+  const rows: Array<{ user_id: string; current_period_end: string; price_id: string | null }> = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db
       .from("subscriptions")
-      .select("user_id,current_period_end,status,cancel_at_period_end")
+      .select("user_id,current_period_end,status,cancel_at_period_end,price_id")
       .in("status", ["active", "trialing"])
       .eq("cancel_at_period_end", false)
       .not("current_period_end", "is", null)
@@ -59,7 +60,7 @@ export async function runRenewalReminders(db: DB): Promise<number> {
       .order("user_id")
       .range(from, from + 999);
     if (error) throw new Error(error.message);
-    const page = (data ?? []) as Array<{ user_id: string; current_period_end: string }>;
+    const page = (data ?? []) as Array<{ user_id: string; current_period_end: string; price_id: string | null }>;
     rows.push(...page);
     if (page.length < 1000) break;
   }
@@ -70,13 +71,14 @@ export async function runRenewalReminders(db: DB): Promise<number> {
     if (Number.isNaN(end)) continue;
     const msLeft = end - now;
     const when = formatDate(row.current_period_end);
+    const membership = planNotice(planOfPriceId(row.price_id) ?? "monthly");
 
     if (msLeft <= DAY_MS) {
       const created = await notifyOnce(db, {
         userId: row.user_id,
         kind: "billing",
         title: "Your membership renews tomorrow",
-        body: `Your SmartyGym membership (€9.99/month) renews on ${when}. Nothing to do — your card on file will be charged automatically. If you'd like to update your card or stop the renewal, you can do it any time from My account.`,
+        body: `Your ${membership} renews on ${when}. Nothing to do: your card on file will be charged automatically. If you'd like to update your card or stop the renewal, you can do it any time from My account.`,
         dedupeKey: `renew-1d:${row.current_period_end}`,
       });
       if (created) sent += 1;
@@ -85,7 +87,7 @@ export async function runRenewalReminders(db: DB): Promise<number> {
         userId: row.user_id,
         kind: "billing",
         title: "Your membership renews in 3 days",
-        body: `A friendly heads-up: your SmartyGym membership (€9.99/month) renews on ${when}. No action is needed. If your card has changed, you can update it in My account so the renewal goes through smoothly.`,
+        body: `A friendly heads-up: your ${membership} renews on ${when}. No action is needed. If your card has changed, you can update it in My account so the renewal goes through smoothly.`,
         dedupeKey: `renew-3d:${row.current_period_end}`,
       });
       if (created) sent += 1;

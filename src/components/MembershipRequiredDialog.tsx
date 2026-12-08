@@ -42,8 +42,8 @@ export function MembershipRequiredDialog({
         <p className="text-sm text-muted-foreground"><BrandText text={description} /></p>
 
         <div className="rounded-2xl border border-coach-line bg-primary/5 p-4 text-center">
-          <p className="text-sm font-extrabold text-foreground">€9.99 / month</p>
-          <p className="text-xs text-muted-foreground">Cancel anytime.</p>
+          <p className="text-sm font-extrabold text-foreground">€9.99 / month or €69.99 / year</p>
+          <p className="text-xs text-muted-foreground">Annual works out at €5.83 a month. Cancel anytime.</p>
         </div>
 
         <div className="grid gap-3 pt-1">

@@ -14,7 +14,7 @@ import {
   adminRecordPayout, adminSaveContact, adminSendInvitation, adminSeedSuggestedContacts, adminFindMoreCreators, adminUpdatePartner,
   type ContactRow, type LedgerEntry, type PartnerRow, type PayoutEntry,
 } from "@/lib/partners/partners.functions";
-import { euros, partnerCommission, suggestPartnerCode } from "@/lib/partners/commission";
+import { commissionLabel, euros, partnerCommission, suggestPartnerCode } from "@/lib/partners/commission";
 import { invitationDm, invitationLetter, mailtoLink } from "@/lib/partners/invitation";
 import { downloadPayoutReceipt } from "@/lib/partners/receipt";
 
@@ -270,7 +270,7 @@ function InvitationsPanel({ contacts, partners }: { contacts: ContactRow[]; part
 function agreementText(name: string) {
   return `SmartyGym Partnership Agreement — between Haris Falas (SmartyGym) and ${name}
 
-1. Share: 50% of net subscription revenue (€9.99 less 19% VAT = €8.40) from every member who joins through the partner's personal link — €4.20 per member per month.
+1. Share: 50% of net subscription revenue from every member who joins through the partner's personal link. Monthly membership: €9.99 less 19% VAT = €8.40 net, €4.20 per member per paid month. Annual membership: €69.99 less 19% VAT = €58.82 net, €29.41 per member per paid year.
 2. Lifetime: the share continues on every renewal for as long as the member stays subscribed and this partnership remains active.
 3. Reporting: the partner has a private dashboard with clicks, sign-ups, active members, renewals and payouts.
 4. Payment: monthly, by bank transfer, PayPal or Revolut, with a payout statement. Refunded or failed payments earn no share.
@@ -424,7 +424,7 @@ function PartnerDetailDialog({ partner, onClose, onChange }: { partner: PartnerR
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogTitle>{partner.name}</DialogTitle>
-        <DialogDescription>Per member: {euros(999)} − 19% VAT = {euros(partnerCommission(999).netCents)} net → partner {euros(partnerCommission(999).commissionCents)} every paid month.</DialogDescription>
+        <DialogDescription>Monthly member: {euros(999)} − 19% VAT = {euros(partnerCommission(999).netCents)} net → partner {euros(partnerCommission(999).commissionCents)} every paid month. Annual member: {euros(6999)} − 19% VAT = {euros(partnerCommission(6999).netCents)} net → partner {euros(partnerCommission(6999).commissionCents)} every paid year.</DialogDescription>
         <div className="space-y-4 text-sm">
           <section className="space-y-2">
             <p className="font-semibold">Link & settings</p>
@@ -466,7 +466,7 @@ function PartnerDetailDialog({ partner, onClose, onChange }: { partner: PartnerR
           <section>
             <p className="font-semibold">Ledger</p>
             <div className="max-h-48 overflow-y-auto">{d?.commissions.length ? d.commissions.map((c) => (
-              <p key={c.id} className="text-xs">{new Date(c.paid_at).toLocaleDateString("en-GB")} · {c.kind === "new" ? "New subscriber" : "Renewal"} · {euros(c.gross_cents)} → +{euros(c.commission_cents)}{c.environment !== "live" ? " (test)" : ""}</p>
+              <p key={c.id} className="text-xs">{new Date(c.paid_at).toLocaleDateString("en-GB")} · {commissionLabel(c.kind, c.gross_cents)} · {euros(c.gross_cents)} → +{euros(c.commission_cents)}{c.environment !== "live" ? " (test)" : ""}</p>
             )) : <p className="text-muted-foreground">No paid invoices yet.</p>}</div>
           </section>
           <a className="inline-flex items-center text-xs text-primary" href={`https://smartygym.com/?ref=${partner.code}`} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3 w-3" />Open their link</a>

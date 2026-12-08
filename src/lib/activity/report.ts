@@ -175,7 +175,7 @@ export function sampleReport(): ActivityReport {
   const plan: [ActivityKind, string][] = [
     ["joined", "Created an account"],
     ["profile", "Completed the training profile"],
-    ["subscribed", "Subscribed to Premium (€9.99/month)"],
+    ["subscribed", "Subscribed to Premium (Monthly, €9.99/month)"],
     ["created", "Created workout “Solid Lift Session” (Strength)"],
     ["opened", "Opened Smarty Workout “Iron Builder” (Strength)"],
     ["scheduled", "Scheduled “Metabolic Advanced Session” for 18:00"],

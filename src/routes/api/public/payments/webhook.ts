@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { type StripeEnv, verifyWebhook } from "@/lib/stripe.server";
 import type { CancellationEvent } from "@/lib/subscription-cancellation";
+import { planNotice, planOfPriceId } from "@/lib/membership-plans";
 
 async function db() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -86,7 +87,7 @@ async function upsertSubscription(subscription: any, env: StripeEnv, eventCreate
       await notifyAdmins({
         kind: "Payment",
         title: env === "live" ? "New Premium member" : "New Premium member (test payment)",
-        details: `${prof?.display_name ? prof.display_name + " — " : ""}${prof?.email ?? savedUserId} started a SmartyGym Premium membership (€9.99/month).`,
+        details: `${prof?.display_name ? prof.display_name + " — " : ""}${prof?.email ?? savedUserId} started a ${planNotice(planOfPriceId(priceIdOf(subscription.items?.data?.[0])) ?? "monthly")}.`,
         link: "https://smartygym.com/admin",
         dedupeKey: `new-premium-${subscription.id}`,
       });

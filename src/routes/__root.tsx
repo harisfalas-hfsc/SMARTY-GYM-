@@ -29,7 +29,7 @@ import { UpdatePrompt } from "../components/UpdatePrompt";
 import { TrafficTracker } from "../components/TrafficTracker";
 import { isRecoverablePageImportError } from "../lib/recoverable-page-error";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "../lib/theme";
-import { MEMBERSHIP_OFFER } from "../lib/seo/membership-schema";
+import { MEMBERSHIP_OFFERS } from "../lib/seo/membership-schema";
 import { ReferralCapture } from "../components/partners/ReferralCapture";
 
 
@@ -215,7 +215,7 @@ const JSONLD_GRAPH = {
       description: SITE_DESCRIPTION,
       disambiguatingDescription:
         "SmartyGym, spelled with a y and also written Smarty Gym, is the fitness platform founded by Haris Falas at smartygym.com, available on Web, iOS and Android. It is distinct from the separate SmartGym workout-tracking product.",
-      offers: MEMBERSHIP_OFFER,
+      offers: MEMBERSHIP_OFFERS,
       installUrl: [
         "https://apps.apple.com/cy/app/smarty-gym/id6776675309",
         "https://play.google.com/store/apps/details?id=com.smartygym.webview",

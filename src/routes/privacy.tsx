@@ -49,7 +49,7 @@ function Privacy() {
         <li>Name, email address, and password (stored hashed) when you create an account.</li>
         <li>Optional profile information: display name, timezone, and notification preferences.</li>
         {freeAccessMode ? null : (
-          <li>Billing information needed to process your monthly membership payment (handled by our payment processor — we do not store full card numbers).</li>
+          <li>Billing information needed to process your membership payments, monthly or annual, (handled by our payment processor — we do not store full card numbers).</li>
         )}
       </ul>
 
@@ -75,7 +75,7 @@ function Privacy() {
         <li>Exclude injuries, disliked exercises, and unavailable equipment from your workouts.</li>
         <li>Save your logbook entries and history so you can track your progress over time.</li>
         {freeAccessMode ? null : (
-          <li>Process your monthly membership payment and manage your subscription.</li>
+          <li>Process your membership payments (monthly or annual) and manage your subscription.</li>
         )}
         <li>Send transactional emails (account{freeAccessMode ? "" : ", billing"}, security) and, with consent, product updates.</li>
         <li>Improve SmartyGym through anonymized, aggregated analytics.</li>

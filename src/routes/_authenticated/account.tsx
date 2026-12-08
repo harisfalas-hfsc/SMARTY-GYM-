@@ -215,7 +215,13 @@ function Account() {
             </span>
             <div>
               <p className="font-bold">Subscription</p>
-              <p className="text-sm text-muted-foreground">SmartyGym · €9.99 / month</p>
+              <p className="text-sm text-muted-foreground">
+                {membership?.plan === "annual"
+                  ? "SmartyGym Annual · €69.99 / year"
+                  : membership?.plan === "monthly"
+                    ? "SmartyGym Monthly · €9.99 / month"
+                    : "SmartyGym · €9.99 / month or €69.99 / year"}
+              </p>
             </div>
           </div>
 
@@ -233,10 +239,10 @@ function Account() {
                 ? membership?.provider === "admin_grant"
                   ? `Complimentary access from SMARTYGYM${renewLabel ? ` — active until ${renewLabel}` : ""}. No payment and no automatic renewal.`
                   : membership?.provider === "smarty_gift"
-                  ? `Your Smarty Gift Premium lasts${renewLabel ? ` until ${renewLabel}` : " for 30 days"}. No automatic renewal. Afterwards, continue for €9.99/month if you choose.`
+                  ? `Your Smarty Gift Premium lasts${renewLabel ? ` until ${renewLabel}` : " for 30 days"}. No automatic renewal. Afterwards, continue for €9.99/month or €69.99/year if you choose.`
                   : membership?.cancelAtPeriodEnd
                   ? `Your membership is active but set to end${renewLabel ? ` on ${renewLabel}` : ""}. You keep full access until then.`
-                  : `Your membership renews automatically every month${renewLabel ? ` — next payment on ${renewLabel}` : ""}. Cancel anytime.`
+                  : `Your membership renews automatically every ${membership?.plan === "annual" ? "year" : "month"}${renewLabel ? `, next payment on ${renewLabel}` : ""}. Cancel anytime.`
                 : membership?.provider && membership.currentPeriodEnd
                   ? `Your ${membership.provider === "admin_grant" ? "complimentary membership" : membership.provider === "smarty_gift" ? "Smarty Gift" : "membership"} ended on ${formatDateLong(new Date(membership.currentPeriodEnd))}. Subscribe to continue with full access.`
                   : "You don't have an active membership yet. Subscribe to unlock Smarty Coach, Workout of the Day and your full history."}
@@ -306,7 +312,7 @@ function Account() {
                       ? membership?.currentPeriodEnd
                         ? `Active — renews on ${new Date(membership.currentPeriodEnd).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
                         : "Your membership is active."
-                      : "€9.99 per month. Cancel any time."}
+                      : "€9.99 per month or €69.99 per year. Cancel any time."}
               </p>
             </div>
           </div>
@@ -330,7 +336,7 @@ function Account() {
             membership?.status === "paused" ? null : (
               <Button className="h-12 rounded-2xl" onClick={() => setCheckoutOpen(true)}>
                 <CreditCard className="mr-2 h-4 w-4" />
-                {membership?.hasBilling ? "Pay & restart membership" : "Subscribe · €9.99 / month"}
+                {membership?.hasBilling ? "Pay & restart membership" : "Subscribe"}
               </Button>
             )}
           </div>

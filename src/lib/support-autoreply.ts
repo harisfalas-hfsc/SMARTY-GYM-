@@ -75,10 +75,10 @@ const RULES: Rule[] = [
       "credit card",
       "stripe",
     ],
-    keywords: ["pay", "paid", "price", "cost", "euro", "9.99", "vat", "double charge", "checkout"],
+    keywords: ["pay", "paid", "price", "cost", "euro", "9.99", "69.99", "annual", "yearly", "vat", "double charge", "checkout"],
     body:
       "About payments and billing:\n\n" +
-      "• SmartyGym has one single plan: 9.99 EUR per month. No hidden extras, no tiers.\n" +
+      "• SmartyGym has two memberships with the same full access: 9.99 EUR per month or 69.99 EUR per year. No hidden extras, no tiers.\n" +
       "• Payments are processed by our secure payment provider — we never see or store your card details.\n" +
       "• Invoices and receipts: Account → Manage subscription → Billing history. Every receipt can be downloaded there as a PDF.\n" +
       "• Card declined? It is almost always the bank's 3-D Secure step. Retry the checkout and confirm the prompt from your banking app, or try another card.\n" +
@@ -91,7 +91,7 @@ const RULES: Rule[] = [
     keywords: ["plan", "renew", "renewal", "access", "member", "pro", "paywall"],
     body:
       "About your membership:\n\n" +
-      "• One plan, 9.99 EUR per month, renewing automatically until you cancel.\n" +
+      "• Two memberships with the same access: 9.99 EUR per month or 69.99 EUR per year, renewing automatically until you cancel.\n" +
       "• It unlocks Smarty Coach (personalised workout generation), the Workout of the Day, the full logbook, progress tracking and the community.\n" +
       "• The Exercise Library, the tools (Workout Timer, Rounds Tracker, 1RM Calculator) and all the guides stay free for everyone.\n" +
       "• If a feature still looks locked right after paying, sign out and back in once — the access flag refreshes on a new session.\n" +

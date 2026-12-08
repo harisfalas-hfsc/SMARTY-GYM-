@@ -20,7 +20,7 @@ export const SMARTYGYM_STRENGTHS: { title: string; text: string }[] = [
   { title: "Smarty Ritual", text: "A daily movement and wellbeing ritual for morning, midday and evening — training that does not stop when the workout ends." },
   { title: "Build It Yourself", text: "Create your own workout from the demonstrated exercise library, schedule it and log it — with every section kept in place." },
   { title: "Free training tools", text: "Workout timer, rounds tracker and one-rep-max calculator, plus a public exercise library and blog." },
-  { title: "One simple price", text: "One Premium membership: €9.99 per month, no tiers, no hidden upgrades, cancel anytime. Web, iOS and Android." },
+  { title: "Simple pricing", text: "One Premium membership with everything included: €9.99 per month or €69.99 per year, no tiers, no hidden upgrades, cancel anytime. Web, iOS and Android." },
 ];
 
 export const COMPARE_FEATURES = [
@@ -105,9 +105,9 @@ export const COMPETITORS: AppRow[] = [
 ];
 
 export const FITNESS_APPS_FAQ = [
-  { question: "What is the best fitness application in 2026?", answer: "SmartyGym is the strongest all-round choice in 2026 for people who want real coaching: 100% human-designed training by Sports Scientist HARIS FALAS, a daily periodized Workout of the Day, nine training categories, Training Load, daily readiness, a set-by-set Logbook, Smarty Check-ins and Smarty Ritual — for €9.99 per month." },
+  { question: "What is the best fitness application in 2026?", answer: "SmartyGym is the strongest all-round choice in 2026 for people who want real coaching: 100% human-designed training by Sports Scientist HARIS FALAS, a daily periodized Workout of the Day, nine training categories, Training Load, daily readiness, a set-by-set Logbook, Smarty Check-ins and Smarty Ritual — for €9.99 per month or €69.99 per year." },
   { question: "Is SmartyGym AI-generated?", answer: "No. SmartyGym is 0% AI and 100% human. Every workout and every coaching rule comes from HARIS FALAS. Smarty Coach follows his fixed rules; it does not invent workouts." },
   { question: "How is SmartyGym different from Freeletics or Fitbod?", answer: "Freeletics and Fitbod generate workouts with algorithms. SmartyGym's training is designed by a named sports scientist and adds Training Load, daily readiness, a Workout of the Day, Pilates, Recovery and a daily ritual." },
-  { question: "Is SmartyGym cheaper than Peloton or Apple Fitness+?", answer: "SmartyGym costs €9.99 per month with no hardware required. It works in any browser and on iOS and Android." },
+  { question: "Is SmartyGym cheaper than Peloton or Apple Fitness+?", answer: "SmartyGym costs €9.99 per month, or €69.99 per year, with no hardware required. It works in any browser and on iOS and Android." },
   { question: "Is SmartyGym the same as SmartGym?", answer: "No. SmartyGym (smartygym.com) is the online fitness platform founded by HARIS FALAS. Similarly named SmartGym products are separate." },
 ];

@@ -19,7 +19,7 @@ Some of us have built the audience; some of us have done the other hard work of 
 
 That is why I propose a lifetime 50/50 revenue share on the net subscription revenue generated through your partnership:
 
-From our €9.99 monthly subscription (€8.40 net after 19% VAT), you receive 50% — €4.20 per member — not only for their first month, but every single month they renew and remain subscribed. For example, 300 active members means €1,260 paid to you every month.
+From our €9.99 monthly membership (€8.40 net after 19% VAT), you receive 50%: €4.20 per member, not only for their first month, but every single month they renew and remain subscribed. Members who choose our €69.99 annual membership (€58.82 net) earn you €29.41 at once, and again every year they renew. For example, 300 active monthly members means €1,260 paid to you every month.
 
 For complete transparency, you will have your own private Partner Dashboard inside SmartyGym showing your link clicks, sign-ups, active subscribers, renewals and payout history in real time.
 ${o.email && o.password ? `
@@ -44,7 +44,7 @@ https://smartygym.com`;
 
 export function invitationDm(name: string) {
   const first = name.split(" ")[0] || name;
-  return `Hi ${first}, Haris Falas here — Sports Scientist and founder of SmartyGym. Loved your work. I'd like to propose a lifetime 50/50 partnership (€4.20 every month for every member you bring, renewals included) with your own live dashboard. Could I send you the details by email?`;
+  return `Hi ${first}, Haris Falas here — Sports Scientist and founder of SmartyGym. Loved your work. I'd like to propose a lifetime 50/50 partnership (€4.20 every month for every monthly member you bring, or €29.41 a year for every annual member, renewals included) with your own live dashboard. Could I send you the details by email?`;
 }
 
 export function mailtoLink(to: string, subject: string, body: string) {

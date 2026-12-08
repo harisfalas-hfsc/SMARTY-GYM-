@@ -542,7 +542,7 @@ export const TRAINING_TOPICS: TrainingTopic[] = [
       },
       {
         heading: "How to start",
-        body: "Create an account, complete the Training Profile once, then either open the Workout of the Day or ask Smarty Coach for a session. A single membership covers everything at €9.99 per month.",
+        body: "Create an account, complete the Training Profile once, then either open the Workout of the Day or ask Smarty Coach for a session. A single membership covers everything at €9.99 per month or €69.99 per year.",
       },
     ],
     faq: [

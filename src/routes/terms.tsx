@@ -105,12 +105,14 @@ function Terms() {
           <h2>5. Membership &amp; Pricing</h2>
           <ul>
             <li>
-              SmartyGym offers a single paid membership priced at <strong>€9.99 per month</strong>,
-              which gives you access to up to 2 generated workouts per day, the full exercise
+              SmartyGym offers two paid memberships with identical access: Monthly at{" "}
+              <strong>€9.99 per month</strong> and Annual at <strong>€69.99 per year</strong>.
+              Either one gives you access to up to 2 generated workouts per day, the full exercise
               library, our training tools, and your workout logbook.
             </li>
             <li>
-              Your membership renews automatically each month until you cancel. You can cancel at any
+              Your membership renews automatically until you cancel: every month on the Monthly
+              membership, every year on the Annual membership. You can cancel at any
               time from your account settings; access continues until the end of the current billing
               period.
             </li>
@@ -178,7 +180,7 @@ function Terms() {
         <li><strong>Hosting &amp; infrastructure providers:</strong> Host the database, authentication{freeAccessMode ? "" : ", and payment processing"}.</li>
         <li><strong>Workout service provider(s):</strong> Used to create your personalized workouts.</li>
         {freeAccessMode ? null : (
-          <li><strong>Payment processor:</strong> Used to securely process your monthly membership payment.</li>
+          <li><strong>Payment processor:</strong> Used to securely process your membership payments (monthly or annual).</li>
         )}
       </ul>
 

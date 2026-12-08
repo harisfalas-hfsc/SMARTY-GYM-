@@ -32,5 +32,6 @@ export function paymentsConfigured(): boolean {
   return Boolean(clientToken);
 }
 
-/** The single SmartyGym membership price. */
+/** The two SmartyGym membership prices (see membership-plans.ts). */
 export const MEMBERSHIP_PRICE_ID = "membership_monthly";
+export const MEMBERSHIP_ANNUAL_PRICE_ID = "membership_annual";

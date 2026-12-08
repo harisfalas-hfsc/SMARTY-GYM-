@@ -6,3 +6,5 @@
 - Offline workout HTML batches: each workout is its own self-contained HTML (media embedded via offline-html-assets, bytes cached once on browser-private disk) streamed one by one into ZIP parts of ≤1.5 GB HTML each (auto-saved Part 01, 02…) by createHtmlArchiveWriter; no media folder; linked mode unchanged — why: every file can be shared or moved alone, without holding the library in memory, and every ZIP stays under the 4 GB limit Windows enforces.
 
 - Exercise guide titles/descriptions/intent phrases come only from src/lib/seo/exercise-meta.ts — why: all 1,300+ guide pages share one tested search formula.
+
+- Membership plans (price IDs, amounts, labels, plan-from-price) live only in src/lib/membership-plans.ts; checkout, notices, partner shares and admin badges read it — why: both billing periods stay consistent everywhere.
