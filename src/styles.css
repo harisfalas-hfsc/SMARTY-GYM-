@@ -318,6 +318,30 @@
   border-color: var(--color-coach-line);
   box-shadow: none;
 }
+/* Pricing-only emphasis keeps the shared neutral card shell elsewhere intact. */
+:root {
+  --membership-surface: var(--card);
+  --membership-shadow: 0 12px 36px -24px color-mix(in oklab, var(--primary) 45%, transparent);
+  --membership-action-shadow: 0 6px 20px -10px color-mix(in oklab, var(--primary) 65%, transparent);
+}
+.dark {
+  --membership-surface: color-mix(in oklab, var(--foreground) 7%, var(--card));
+}
+.app-card.pricing-membership,
+.app-card.pricing-membership:hover {
+  background-color: var(--membership-surface);
+  box-shadow: var(--membership-shadow);
+}
+.pricing-membership::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--primary);
+}
+.pricing-subscribe {
+  box-shadow: var(--membership-action-shadow);
+}
 .coach-promo { border: 1.5px solid var(--brand-blue); border-radius: var(--radius-card); background: linear-gradient(90deg, color-mix(in oklab, var(--brand-blue) 10%, var(--card)), var(--card)); box-shadow: 0 6px 18px -10px color-mix(in oklab, var(--brand-blue) 60%, transparent); }
 .coach-floor { --card: var(--color-coach-card); }
 /* Desktop light mode: clean white page and the original soft card borders. */
