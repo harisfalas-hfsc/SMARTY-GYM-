@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { MembershipCheckoutDialog } from "@/components/MembershipCheckoutDialog";
@@ -149,7 +149,7 @@ function PricingPage() {
         subtitle="Train with Smarty Coach every day. Pay monthly or yearly, with no add-ons and no upsells."
       />
 
-      <section className="app-card pricing-membership relative mx-auto max-w-4xl overflow-hidden p-5 sm:p-8 lg:p-10" aria-label="SmartyGym membership">
+      <section className="app-card pricing-membership relative w-full overflow-hidden p-5 sm:p-8 lg:p-10" aria-label="SmartyGym membership">
         <div className="mb-6 flex items-center justify-center gap-2 text-sm font-bold text-foreground">
           <Crown className={cn("size-5", iconTone("membership"))} aria-hidden="true" />
           SmartyGym Premium
@@ -208,7 +208,7 @@ function PricingPage() {
         <div className="mt-8 border-t border-border pt-6">
           <Button
             size="lg"
-            className="pricing-subscribe h-auto min-h-14 w-full whitespace-normal px-4 py-3 text-base font-bold"
+            className="pricing-subscribe mx-auto flex h-auto min-h-14 w-full max-w-lg whitespace-normal px-4 py-3 text-base font-bold"
             onClick={() => {
               if (user) setCheckoutPlan(shown);
               else void navigate({ to: "/auth", search: { mode: "signup" } });
@@ -224,14 +224,6 @@ function PricingPage() {
         </div>
       </section>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Button asChild size="lg" variant="outline">
-          <Link to="/how-it-works">How it works</Link>
-        </Button>
-        <p className="text-xs text-muted-foreground">
-          Flow: create your account → complete the mandatory Training Profile → activate Premium → choose Workout of the Day or create a workout.
-        </p>
-      </div>
       <MembershipCheckoutDialog
         open={checkoutPlan !== null}
         onOpenChange={(o) => {
