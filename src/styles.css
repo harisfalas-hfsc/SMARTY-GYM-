@@ -383,6 +383,23 @@
     --tone-0-fg: var(--brand-blue);
     --tone-0-bg: color-mix(in oklab, var(--brand-blue) 12%, var(--background));
   }
+  /* Mobile dark: distinct near-black canvas and neutral gray surfaces.
+     Shared tokens reach every route and portal; light/desktop stay unchanged. */
+  :root.dark {
+    --background: oklch(0.17 0 0);
+    --card: oklch(0.26 0 0);
+    --popover: var(--card);
+    --secondary: oklch(0.31 0 0);
+    --muted: var(--card);
+    --accent: var(--secondary);
+    --border: oklch(0.40 0 0);
+    --input: var(--border);
+    --sidebar: var(--card);
+    --sidebar-accent: var(--secondary);
+    --sidebar-border: var(--border);
+    --workout-overlay: oklch(0.26 0 0 / 0.96);
+    --workout-overlay-border: var(--border);
+  }
   :root:not(.dark) {
     --background: oklch(1 0 0);
     --card: oklch(1 0 0);

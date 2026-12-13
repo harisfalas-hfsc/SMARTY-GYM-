@@ -1,5 +1,9 @@
 # Roadmap
 
+## Mobile dark surface contrast
+- [x] Apply a shared near-black canvas and neutral gray cards/menus without changing light mode, desktop, layouts or feature colors.
+- [x] Browser checked Home, Pricing, Terms, Privacy, Blog/list/article, an exercise guide, Logbook, Account and a public workout preview at 384px. Light and 1280px desktop tokens unchanged; no page errors, preview build OK. Member workout player remains behind the owner's health waiver, not accepted; individual thousands of pages and installed-device behavior not exercised. Publish required.
+
 ## Workout Structure & Session Anatomy guide
 - [x] Add a distinct Training Hub guide about exercise order, sets, reps, rest and category-appropriate session structure, preserving generation rules and existing pages.
 - [x] Training Hub opens the guide and its workout-creator link on desktop and mobile; title, description, canonical and FAQ expansion verified. Direct phone load has no horizontal overflow; 26 SEO tests pass and preview build OK. Existing workout rules and records unchanged; publish required.
