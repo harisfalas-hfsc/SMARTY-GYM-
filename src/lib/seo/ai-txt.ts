@@ -24,7 +24,7 @@ Public resources:
 - Smarty Workouts overview: ${SITE_URL}/smarty-workouts
 - Workout of the Day overview: ${SITE_URL}/wod
 - Exercise Library: ${SITE_URL}/exercise-library
-- Blog: ${SITE_URL}/blog
+- Blog, every article written by Haris Falas (${SITE_URL}/haris-falas) and published by SmartyGym: ${SITE_URL}/blog
 - Workout timer, rounds tracker and one-rep-max calculator: ${SITE_URL}/tools
 - The Smarty Method: ${SITE_URL}/the-smarty-method
 - Shared Workouts overview: ${SITE_URL}/shared-workouts

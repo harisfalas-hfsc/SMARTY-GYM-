@@ -12,6 +12,18 @@ import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 
 import { faqSchema, parseStoredFaq } from "@/lib/seo/faq";
+import {
+  BLOG_AUTHOR_BIO,
+  BLOG_AUTHOR_BYLINE,
+  BLOG_AUTHOR_NAME,
+  BLOG_AUTHOR_URL,
+  blogArticleDescription,
+  blogArticleKeywords,
+  blogArticleTitle,
+  blogAuthorSchema,
+  isBlogAuthorHaris,
+} from "@/lib/seo/blog-author";
+import harisPhoto from "@/assets/haris-falas-coach.jpg";
 
 const SITE = "https://smartygym.com";
 
@@ -78,12 +90,16 @@ export const Route = createFileRoute("/blog/$slug")({
     const url = `${SITE}/blog/${a.slug}`;
     // The optimization job writes seo_title / seo_description; until it has run,
     // the article's own title and excerpt are used.
-    const title = a.seo_title?.trim() || `${a.title} | SmartyGym Blog`;
-    const description = a.seo_description?.trim() || a.excerpt || a.title;
-    const keywords = [
+    // Every title, description and key phrase list names Haris Falas and SmartyGym.
+    const title = blogArticleTitle(a);
+    const description = blogArticleDescription(a.seo_description?.trim() || a.excerpt || a.title);
+    const keywords = blogArticleKeywords([
       ...(a.focus_keyphrase ? [a.focus_keyphrase] : []),
       ...(a.seo_keywords ?? []),
-    ];
+    ]);
+    const byHaris = isBlogAuthorHaris(a.author_name);
+    const authorName = byHaris ? BLOG_AUTHOR_NAME : (a.author_name as string);
+    const socialTitle = `${a.title} | ${authorName}, SmartyGym`;
     const published = new Date(a.published_at ?? a.created_at).toISOString();
     const modified = new Date(a.updated_at ?? a.created_at).toISOString();
     const image = a.image_url && a.image_url.startsWith("https://") ? a.image_url : null;
@@ -92,17 +108,19 @@ export const Route = createFileRoute("/blog/$slug")({
       meta: [
         { title },
         { name: "description", content: description },
+        { name: "author", content: byHaris ? BLOG_AUTHOR_BYLINE : authorName },
+        { name: "keywords", content: keywords.join(", ") },
         {
           name: "robots",
           content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
         },
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
-        { property: "og:title", content: a.title },
+        { property: "og:title", content: socialTitle },
         { property: "og:description", content: description },
         { property: "og:site_name", content: "SmartyGym" },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: a.title },
+        { name: "twitter:title", content: socialTitle },
         { name: "twitter:description", content: description },
         ...(image
           ? [
@@ -119,10 +137,12 @@ export const Route = createFileRoute("/blog/$slug")({
         { property: "article:published_time", content: published },
         { property: "article:modified_time", content: modified },
         { property: "article:section", content: a.category },
-        { property: "article:author", content: a.author_name ?? "Haris Falas" },
+        { property: "article:author", content: byHaris ? BLOG_AUTHOR_URL : authorName },
+        { property: "article:publisher", content: SITE },
       ],
       links: [
         { rel: "canonical", href: url },
+        ...(byHaris ? [{ rel: "author", href: BLOG_AUTHOR_URL }] : []),
         { rel: "alternate", hrefLang: "en", href: url },
         { rel: "alternate", hrefLang: "x-default", href: url },
       ],
@@ -137,7 +157,7 @@ export const Route = createFileRoute("/blog/$slug")({
                 headline: (a.seo_title || a.title).slice(0, 110),
                 alternativeHeadline: a.title,
                 description,
-                ...(keywords.length ? { keywords: keywords.join(", ") } : {}),
+                keywords: keywords.join(", "),
                 datePublished: published,
                 dateModified: modified,
                 articleSection: a.category,
@@ -157,15 +177,8 @@ export const Route = createFileRoute("/blog/$slug")({
                         : image,
                     }
                   : {}),
-                author: {
-                  "@type": "Person",
-                  ...(!a.author_name || /haris\s+falas/i.test(a.author_name)
-                    ? { "@id": `${SITE}/haris-falas#person` }
-                    : {}),
-                  name: a.author_name ?? "Haris Falas",
-                  jobTitle: "Sports Scientist, CSCS Certified",
-                  url: `${SITE}/haris-falas`,
-                },
+                author: blogAuthorSchema(a.author_name),
+                ...(byHaris ? { creator: { "@id": blogAuthorSchema(a.author_name)["@id"] } } : {}),
                 publisher: {
                   "@type": "Organization",
                   "@id": `${SITE}/#organization`,
@@ -327,6 +340,40 @@ function ArticleDetail() {
             className="max-w-none text-[15px] leading-7 text-foreground [&_a]:font-medium [&_a]:text-primary [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:sm:text-2xl [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_li]:mb-1.5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-4 [&_strong]:font-semibold [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5"
             dangerouslySetInnerHTML={{ __html: safeHtml }}
           />
+
+          {isBlogAuthorHaris(article.author_name) && (
+            <aside
+              aria-label="About the author"
+              className="mt-8 flex items-start gap-4 rounded-lg border border-border bg-accent/10 p-4"
+            >
+              <img
+                src={harisPhoto}
+                alt="Haris Falas, Sports Scientist and Strength & Conditioning Coach"
+                width={64}
+                height={64}
+                loading="lazy"
+                decoding="async"
+                className="h-16 w-16 shrink-0 rounded-full border-2 border-primary object-cover object-center"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Written by
+                </p>
+                <Link to="/haris-falas" rel="author" className="text-lg font-bold text-primary">
+                  {BLOG_AUTHOR_NAME}
+                </Link>
+                <p className="mt-1 text-sm text-muted-foreground">{BLOG_AUTHOR_BIO}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
+                  <Link to="/haris-falas" className="text-primary">
+                    About Haris Falas
+                  </Link>
+                  <Link to="/blog" className="text-primary">
+                    More articles by Haris Falas
+                  </Link>
+                </div>
+              </div>
+            </aside>
+          )}
 
         </Card>
       </article>

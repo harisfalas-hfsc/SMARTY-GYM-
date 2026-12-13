@@ -21,6 +21,24 @@ import harisPhoto from "@/assets/haris-falas-coach.jpg";
 import { PageHeader } from "@/components/PageHeader";
 import { iconTone } from "@/lib/icon-tone";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { authoredArticlesSchema, type AuthoredArticle } from "@/lib/seo/blog-author";
+
+/** Published articles for the profile; an outage shows the profile without the list. */
+async function loadAuthoredArticles(): Promise<AuthoredArticle[]> {
+  try {
+    const { data, error } = await supabase
+      .from("blog_articles")
+      .select("slug,title,published_at")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false })
+      .limit(1000);
+    if (error) return [];
+    return ((data ?? []) as AuthoredArticle[]).filter((a) => /^[a-z0-9-]+$/.test(a.slug));
+  } catch {
+    return [];
+  }
+}
 
 const URL = "https://smartygym.com/haris-falas";
 const TITLE =
@@ -29,10 +47,12 @@ const DESCRIPTION =
   "Haris Falas: BSc Sport Science, EXOS Performance Specialist, 20+ years in strength & conditioning and elite football. The training philosophy behind Smarty Coach.";
 
 export const Route = createFileRoute("/haris-falas")({
-  head: () => ({
+  loader: async () => ({ articles: await loadAuthoredArticles() }),
+  head: ({ loaderData }) => ({
     meta: [
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
+      { name: "author", content: "Haris Falas" },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "profile" },
@@ -132,6 +152,9 @@ export const Route = createFileRoute("/haris-falas")({
               description: DESCRIPTION,
               mainEntity: { "@id": `${URL}#person` },
               isPartOf: { "@id": "https://smartygym.com/#website" },
+              ...(loaderData?.articles.length
+                ? { hasPart: authoredArticlesSchema(loaderData.articles) }
+                : {}),
             },
             {
               "@type": "BreadcrumbList",
@@ -211,6 +234,7 @@ function Bullets({ items }: { items: BulletItem[] }) {
 }
 
 function CoachProfilePage() {
+  const { articles } = Route.useLoaderData();
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
       <div className="mb-10 text-center">
@@ -260,6 +284,32 @@ function CoachProfilePage() {
         </Card>
       </div>
 
+      {articles.length > 0 && (
+        <Card className="mt-6 border border-coach-line">
+          <CardHeader>
+            <CardTitle className="text-xl text-primary sm:text-2xl">
+              <h2 className="text-xl font-semibold text-primary sm:text-2xl">
+                Articles by Haris Falas
+              </h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid max-h-96 gap-x-8 gap-y-3 overflow-y-auto pr-2 text-sm sm:grid-cols-2 sm:text-base lg:grid-cols-3">
+              {articles.map((a) => (
+                <li key={a.slug} className="min-w-0">
+                  <Link
+                    to="/blog/$slug"
+                    params={{ slug: a.slug }}
+                    className="font-medium text-foreground hover:text-primary"
+                  >
+                    {a.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="mt-10 flex flex-col items-center gap-3">
         <Button asChild size="lg" className="font-extrabold uppercase">

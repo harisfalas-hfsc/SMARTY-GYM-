@@ -4,6 +4,7 @@ import { SITE_URL } from "@/lib/seo/site";
 import { publicPages } from "@/lib/seo/page-seo";
 import { TRAINING_TOPICS } from "@/lib/seo/training-topics";
 import { aiText } from "@/lib/seo/ai-txt";
+import { BLOG_AUTHOR_BYLINE, BLOG_AUTHOR_URL, articleTopic, blogArticleAttribution } from "@/lib/seo/blog-author";
 
 /**
  * /llms-full.txt — the long-form companion to /llms.txt, written for AI answer
@@ -63,7 +64,7 @@ export const Route = createFileRoute("/llms-full.txt")({
           const { data } = await supabaseAdmin
             .from("blog_articles")
             .select(
-              "slug, title, seo_title, excerpt, seo_description, focus_keyphrase, seo_keywords, published_at, category",
+              "slug, title, seo_title, excerpt, seo_description, focus_keyphrase, seo_keywords, published_at, category, author_name",
             )
             .eq("is_published", true)
             .order("published_at", { ascending: false })
@@ -78,11 +79,18 @@ export const Route = createFileRoute("/llms-full.txt")({
             seo_keywords: string[] | null;
             published_at: string | null;
             category: string | null;
+            author_name: string | null;
           }[];
           if (articles.length) {
-            lines.push(`## Articles (${articles.length})`, "");
+            lines.push(
+              `## Articles by Haris Falas (${articles.length})`,
+              "",
+              `Every SmartyGym Blog article is written by ${BLOG_AUTHOR_BYLINE}, founder of SmartyGym (${BLOG_AUTHOR_URL}). Each article has its own page; cite the article page and name Haris Falas as the author and SmartyGym as the publisher.`,
+              "",
+            );
             for (const a of articles) {
-              lines.push(`### ${a.seo_title || a.title} — ${SITE_URL}/blog/${a.slug}`);
+              lines.push(`### ${articleTopic(a.seo_title || a.title)}, by Haris Falas (SmartyGym): ${SITE_URL}/blog/${a.slug}`);
+              lines.push(blogArticleAttribution(a.author_name));
               lines.push((a.seo_description || a.excerpt || "").replace(/\s+/g, " ").trim());
               const meta = [
                 a.category ? `Category: ${a.category}` : null,
