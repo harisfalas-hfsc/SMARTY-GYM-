@@ -13,12 +13,28 @@ import { strengthPriorityFineMuscle } from "./strength-priority";
 
 const PULL_NAME = /rear delt|reverse fly|face pull|upright row|\brows?\b|pull/i;
 
-/** Fine muscle of an exercise from the library's target muscle (name only when the library has none). */
+/** Body region of a fine muscle: the level at which the library's tag is final. */
+const REGION: Record<string, string> = {
+  chest: "chest", lats: "back", "upper back": "back", traps: "back",
+  shoulders: "shoulders", "rear delts": "shoulders",
+  biceps: "arms", triceps: "arms", forearms: "arms",
+  quads: "legs", hamstrings: "legs", glutes: "legs", adductors: "legs", calves: "legs",
+  abs: "core", obliques: "core", "lower back": "core",
+};
+
+/**
+ * Fine muscle of an exercise. The exercise library's own tag is the source of
+ * truth for the body region (Haris, 16 Dec 2026): a coach list may only refine
+ * the muscle inside the region the library names (squat: library glutes, coach
+ * quads, both legs) and never moves an exercise to another region (a pullover
+ * the library tags chest is chest, whatever a list says).
+ */
 export function fineMuscle(e: MuscleRowLike): string | null {
-  // Haris's own muscle for his Strength / Muscle Building priority exercises wins.
+  const library = libraryFineMuscle(e);
   const coach = strengthPriorityFineMuscle(e);
-  if (coach) return coach;
-  return libraryFineMuscle(e);
+  if (!coach) return library;
+  if (library && REGION[library] !== REGION[coach]) return library;
+  return coach;
 }
 
 /** Fine muscle from the library's target muscle alone. */
@@ -61,7 +77,8 @@ const SPREAD: Record<string, Record<string, string>> = {
   "PUSH": { chest: "chest", shoulders: "shoulders", triceps: "triceps" },
   "PULL": { lats: "back", "upper back": "back", traps: "back", "rear delts": "back", biceps: "biceps", forearms: "biceps" },
   "ARMS": { biceps: "biceps", triceps: "triceps", forearms: "forearms" },
-  "BACK": { lats: "lats", "upper back": "upper back", traps: "traps", "rear delts": "upper back" },
+  // Rear-delt work is tagged shoulders in the library, so it is never Back.
+  "BACK": { lats: "lats", "upper back": "upper back", traps: "traps" },
   "LOW PULL & UPPER PUSH": { hamstrings: "hamstrings", glutes: "glutes", chest: "chest", shoulders: "shoulders", triceps: "triceps" },
   "LOW PUSH & UPPER PULL": { quads: "quads", calves: "calves", lats: "back", "upper back": "back", traps: "back", "rear delts": "back", biceps: "biceps" },
   "FULL BODY": { quads: "legs (front)", adductors: "legs (front)", hamstrings: "legs (back)", glutes: "legs (back)", chest: "chest", shoulders: "shoulders", triceps: "arms", biceps: "arms", lats: "back", "upper back": "back", traps: "back", "rear delts": "back" },

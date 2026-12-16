@@ -33,3 +33,35 @@ describe("Haris's Strength / Muscle Building priority exercises", () => {
     expect(isLegalExercise(row("dumbbell tate press", "triceps"), { category: "STRENGTH", format: "REPS & SETS", section: "work" })).toBe(true);
   });
 });
+
+describe("the exercise library tag decides the muscle group", () => {
+  const dbPullover = { name: "dumbbell pullover", target_muscle: "pectorals", body_part: "chest" };
+  const dbStraight = { name: "dumbbell straight arm pullover", target_muscle: "pectorals", body_part: "chest" };
+  const squat = { name: "barbell full squat", target_muscle: "glutes", body_part: "upper legs" };
+  it("keeps a chest-tagged pullover out of Back and Back + Biceps", async () => {
+    const { fineMuscle, muscleBucket, combinationIssues } = await import("../muscle-spread");
+    expect(fineMuscle(dbPullover)).toBe("chest");
+    expect(muscleBucket(dbStraight, "BACK")).toBeNull();
+    expect(matchesMuscleSelection(dbStraight, { focus: "BACK", muscle: "" })).toBe(false);
+    expect(matchesMuscleSelection(dbStraight, { focus: "CHEST", muscle: "" })).toBe(true);
+    const row = { name: "dumbbell bent over row", target_muscle: "upper back", body_part: "back" };
+    const curl = { name: "dumbbell biceps curl", target_muscle: "biceps", body_part: "upper arms" };
+    expect(combinationIssues("BACK + BICEPS", [row, dbStraight, curl, { ...curl, name: "barbell curl" }], []))
+      .toContain('"dumbbell straight arm pullover" is outside the requested muscle combination.');
+  });
+  it("never lets a list move an exercise to another body region", async () => {
+    const { fineMuscle } = await import("../muscle-spread");
+    expect(fineMuscle({ name: "barbell bent over row", target_muscle: "pectorals" })).toBe("chest");
+  });
+  it("still lets the priority list refine a muscle inside the library's region", async () => {
+    const { fineMuscle } = await import("../muscle-spread");
+    expect(fineMuscle(squat)).toBe("quads");
+  });
+});
+
+it("keeps shoulder-tagged rear-delt work out of a Back combination", () => {
+  const rearDelt = { name: "dumbbell rear delt row (shoulder)", target_muscle: "delts", body_part: "shoulders" };
+  expect(matchesMuscleSelection(rearDelt, { focus: "BACK", muscle: "" })).toBe(false);
+  expect(matchesMuscleSelection(rearDelt, { focus: "BACK", muscle: "upper back" })).toBe(false);
+  expect(matchesMuscleSelection(rearDelt, { focus: "SHOULDERS", muscle: "" })).toBe(true);
+});

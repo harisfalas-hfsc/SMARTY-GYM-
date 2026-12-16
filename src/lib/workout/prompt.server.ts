@@ -83,11 +83,11 @@ const FOCUS_RULES: Record<StrengthFocus, string> = {
   PUSH:
     "ALLOWED: chest presses and flys, shoulder presses and raises, triceps extensions, push-ups, dips. FORBIDDEN: any pulling (rows, pull-ups, pulldowns, curls, face pulls) and all leg work.",
   PULL:
-    "ALLOWED: rows, pull-ups, chin-ups, pulldowns, pullovers, face pulls, shrugs, biceps and forearm work. FORBIDDEN: any pressing (bench, shoulder press, push-ups, dips, triceps) and all leg work.",
+    "ALLOWED: rows, pull-ups, chin-ups, pulldowns, face pulls, shrugs, biceps and forearm work. FORBIDDEN: any pressing (bench, shoulder press, push-ups, dips, triceps) and all leg work.",
   CHEST:
     "ALLOWED: chest presses (flat, incline, decline), flys, cable crossovers, push-up variations, dips leaning forward. FORBIDDEN: back, legs and dedicated arm or shoulder isolation.",
   BACK:
-    "ALLOWED: rows, pull-ups, chin-ups, pulldowns, pullovers, shrugs, back extensions, face pulls. FORBIDDEN: chest, shoulders pressing, legs and dedicated arm isolation.",
+    "ALLOWED: rows, pull-ups, chin-ups, pulldowns, shrugs, back extensions, face pulls. FORBIDDEN: chest, shoulders pressing, legs and dedicated arm isolation.",
   SHOULDERS:
     "ALLOWED: overhead and landmine presses, lateral, front and rear raises, upright rows, face pulls, shrugs. FORBIDDEN: chest, back, legs and arm isolation.",
   ARMS:

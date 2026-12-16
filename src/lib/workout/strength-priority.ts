@@ -1,8 +1,9 @@
 // Haris Falas's free-weight PRIORITY exercises for STRENGTH and MUSCLE BUILDING
 // only (dumbbells, kettlebells, barbells incl. Olympic and EZ bars), 2 Dec 2026.
 // Each entry names one exact library exercise (`library`, null = no matching
-// exercise yet, so it is never programmed). `muscle` is Haris's own muscle
-// assignment and is authoritative for muscle selection; `tier` is the pick
+// exercise yet, so it is never programmed). `muscle` follows the exercise
+// library's own tag for the body region (the library is the source of truth)
+// and only refines the muscle inside that region; `tier` is the pick
 // order: 1 = fundamental compound, 2 = unilateral / secondary compound,
 // 3 = muscle-specific isolation. Other categories never read this list.
 
@@ -34,8 +35,8 @@ export const STRENGTH_PRIORITY: ReadonlyArray<{ name: string; library: string | 
   { name: "Kettlebell Alternating Row", library: "kettlebell alternating row", muscle: "back", tier: 2 },
   { name: "Barbell Pullover", library: "barbell pullover", muscle: "back", tier: 3 },
   { name: "Barbell Bent Arm Pullover", library: "barbell bent arm pullover", muscle: "back", tier: 3 },
-  { name: "Dumbbell Pullover", library: "dumbbell pullover", muscle: "back", tier: 3 },
-  { name: "Dumbbell Straight Arm Pullover", library: "dumbbell straight arm pullover", muscle: "back", tier: 3 },
+  { name: "Dumbbell Pullover", library: "dumbbell pullover", muscle: "chest", tier: 3 },
+  { name: "Dumbbell Straight Arm Pullover", library: "dumbbell straight arm pullover", muscle: "chest", tier: 3 },
   { name: "Dumbbell Reverse Grip Incline Bench Two Arm Row", library: "dumbbell reverse grip incline bench two arm row", muscle: "back", tier: 2 },
   { name: "Barbell Seated Overhead Press", library: "barbell seated overhead press", muscle: "shoulders", tier: 1 },
   { name: "Barbell Standing Wide Military Press", library: "barbell standing wide military press", muscle: "shoulders", tier: 1 },
