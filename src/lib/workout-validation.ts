@@ -210,3 +210,11 @@ export function generationIdempotencyKey(sessionId: string, templateName: string
 /** The only message an athlete ever sees for a generation failure. */
 export const CUSTOMER_FAILURE_MESSAGE =
   "We hit a temporary snag building your workout. Your payment and your answers are safe, we are already on it, and you will get your workout shortly — nothing for you to do.";
+
+/**
+ * An abandoned workout attempt is reported to the administrator once, ever.
+ * Once it carries an alert time it is never reported again.
+ */
+export function abandonedAlertDue(row: { abandoned_alert_at?: string | null }): boolean {
+  return !row.abandoned_alert_at;
+}

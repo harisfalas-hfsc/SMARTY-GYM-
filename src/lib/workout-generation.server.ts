@@ -10,6 +10,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CoachRequest } from "@/lib/workout/create.server";
 import {
+  abandonedAlertDue,
   classifyFailureKind,
   MAX_GENERATION_ATTEMPTS,
   resolveRequestConflicts,
@@ -259,6 +260,16 @@ async function recordFailure(
     delivery = null;
   }
 
+  // The final failed attempt has now been reported urgently: mark it so the
+  // sweep below never reports the same attempt again.
+  if (exhausted && args.requestId && delivery && delivery.email_status !== "error") {
+    await svc
+      .from("workout_generation_requests")
+      .update({ abandoned_alert_at: new Date().toISOString() } as never)
+      .eq("id", args.requestId)
+      .is("abandoned_alert_at", null);
+  }
+
   if (notifyCustomer && args.requestId) {
     await svc
       .from("workout_generation_requests")
@@ -366,24 +377,37 @@ export async function retryGenerationById(requestId: string) {
   return { retried: 1, recovered: result.ok ? 1 : 0 };
 }
 
-/** Daily sweep — re-alerts (URGENT) any member still stuck with no workout. */
+/**
+ * Safety net: reports a finally-failed attempt whose urgent alert never went
+ * out. Each attempt is reported at most once, ever: the row is claimed before
+ * sending, so repeated or overlapping scheduler ticks cannot send it again.
+ */
 export async function sweepAbandonedGenerations(limit = 25) {
   const svc = await admin();
-  const cutoff = new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString();
   const { data } = await svc
     .from("workout_generation_requests")
     .select("id,user_id,stage,attempt_count,last_error,refinement_text,abandoned_alert_at")
     .eq("status", "failed")
     .is("workout_id", null)
     .is("next_retry_at", null)
-    .or(`abandoned_alert_at.is.null,abandoned_alert_at.lt.${cutoff}`)
+    .is("abandoned_alert_at", null)
     .limit(limit);
   const rows = (data ?? []) as (GenerationRequestRow & {
     last_error: string | null;
     abandoned_alert_at: string | null;
   })[];
 
+  let alerted = 0;
   for (const row of rows) {
+    if (!abandonedAlertDue(row)) continue;
+    const { data: claimed } = await svc
+      .from("workout_generation_requests")
+      .update({ abandoned_alert_at: new Date().toISOString() } as never)
+      .eq("id", row.id)
+      .is("abandoned_alert_at", null)
+      .select("id")
+      .maybeSingle();
+    if (!claimed) continue;
     const user = await loadUser(svc, row.user_id);
     await sendGenerationFailureAlerts({
       sessionId: row.id,
@@ -397,12 +421,9 @@ export async function sweepAbandonedGenerations(limit = 25) {
       paymentState: await paymentState(svc, row.user_id),
       user,
     });
-    await svc
-      .from("workout_generation_requests")
-      .update({ abandoned_alert_at: new Date().toISOString() } as never)
-      .eq("id", row.id);
+    alerted += 1;
   }
-  return { alerted: rows.length };
+  return { alerted };
 }
 
 /**
