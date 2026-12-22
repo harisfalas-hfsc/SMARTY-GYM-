@@ -281,7 +281,7 @@ function BlogIndex() {
 
 
       {isLoading && (
-        <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <Card key={i} className="overflow-hidden border border-coach-line">
               <div className="aspect-video animate-pulse bg-muted" />
@@ -304,7 +304,7 @@ function BlogIndex() {
         </Card>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
         {filtered.map((article) => {
           const read = isRead(article.slug);
           return (
