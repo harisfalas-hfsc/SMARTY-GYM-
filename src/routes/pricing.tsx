@@ -183,7 +183,7 @@ function PricingPage() {
         <div
           role="group"
           aria-label="Membership"
-          className="mx-auto mb-8 grid max-w-md grid-cols-3 gap-1 rounded-3xl border border-border bg-muted p-1"
+          className="mx-auto mb-8 grid max-w-md grid-cols-3 gap-1.5 rounded-3xl border border-border bg-muted p-1.5"
         >
           {PLAN_ORDER.map((key) => (
             <Button
@@ -192,7 +192,10 @@ function PricingPage() {
               variant={shown === key ? "default" : "ghost"}
               aria-pressed={shown === key}
               onClick={() => setShown(key)}
-              className="flex h-14 min-w-0 flex-col gap-0.5 rounded-[1.25rem] px-1 leading-tight"
+              className={cn(
+                "flex h-14 min-w-0 flex-col gap-0.5 rounded-[1.25rem] border px-1 leading-tight",
+                shown === key ? "border-primary" : "border-foreground/25 bg-background text-foreground",
+              )}
             >
               <span className="text-sm font-bold">{MEMBERSHIP_PLANS[key].name}</span>
               <span className="text-[11px] font-semibold opacity-80">{tabNote[key]}</span>
