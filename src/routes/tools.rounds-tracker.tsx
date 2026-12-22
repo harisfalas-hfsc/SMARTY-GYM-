@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { RotateCcw, Plus, Minus, Volume2, VolumeX, Vibrate } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
+import { haptic } from "@/lib/haptics";
 import { PageHeader } from "@/components/PageHeader";
 
 const URL = "https://smartygym.com/tools/rounds-tracker";
@@ -188,7 +189,7 @@ function RoundsTrackerPage() {
     (ms: number | number[]) => {
       if (!hapticOn) return;
       try {
-        navigator.vibrate?.(ms);
+        haptic(typeof ms === "number" ? "tick" : ms.length > 3 ? "alert" : "success");
       } catch {
         /* ignore */
       }

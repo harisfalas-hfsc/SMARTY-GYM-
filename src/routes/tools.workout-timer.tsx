@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { playTimerBeep } from "@/lib/timer-beep";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { countdownCue, playTimerCue, unlockTimerBeep } from "@/lib/timer-beep";
+import { haptic } from "@/lib/haptics";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -167,34 +168,50 @@ function WorkoutTimerPage() {
     }
   };
 
-  const playBeep = useCallback(() => playTimerBeep(), []);
+
+  // Read the clock from a ref so each second plays its sound exactly once.
+  const timeLeftRef = useRef(timeLeft);
+  timeLeftRef.current = timeLeft;
 
   useEffect(() => {
     if (!isRunning) return;
     const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          playBeep();
-          if (isWorking) {
-            setIsWorking(false);
-            return restTime;
-          }
-          if (currentRound < rounds) {
-            setCurrentRound((r) => r + 1);
-            setIsWorking(true);
-            return workTime;
-          }
-          setIsRunning(false);
-          return 0;
+      const prev = timeLeftRef.current;
+      if (prev > 1) {
+        if (countdownCue(prev - 1) === "tick") {
+          playTimerCue("tick");
+          haptic("tick");
         }
-        return prev - 1;
-      });
+        setTimeLeft(prev - 1);
+        return;
+      }
+      haptic("alert");
+      if (isWorking) {
+        playTimerCue("end");
+        setIsWorking(false);
+        setTimeLeft(restTime);
+      } else if (currentRound < rounds) {
+        playTimerCue("go");
+        setCurrentRound((r) => r + 1);
+        setIsWorking(true);
+        setTimeLeft(workTime);
+      } else {
+        playTimerCue("finish");
+        setIsRunning(false);
+        setTimeLeft(0);
+      }
     }, 1000);
     return () => clearInterval(interval);
-  }, [isRunning, isWorking, currentRound, rounds, workTime, restTime, playBeep]);
+  }, [isRunning, isWorking, currentRound, rounds, workTime, restTime]);
 
   const handleStartStop = () => {
     if (!isRunning && currentRound === 0) setCurrentRound(1);
+    if (!isRunning) {
+      // Phones only allow sound after a tap, so the Start tap unlocks it.
+      unlockTimerBeep();
+      playTimerCue(isWorking ? "go" : "tick");
+      haptic("tick");
+    }
     setIsRunning(!isRunning);
   };
 

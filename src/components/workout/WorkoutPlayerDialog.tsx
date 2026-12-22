@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { ExerciseImage } from "@/components/ExerciseImage";
 import { ExerciseDetailDialog } from "./ExerciseDetailDialog";
 import { toast } from "sonner";
-import { playTimerBeep, unlockTimerBeep } from "@/lib/timer-beep";
+import { countdownCue, playTimerCue, unlockTimerBeep } from "@/lib/timer-beep";
+import { haptic } from "@/lib/haptics";
 import { supabase } from "@/integrations/supabase/client";
 import { useKeepScreenAwake } from "@/hooks/useKeepScreenAwake";
 import { buildSlides, parseStepTiming, type WorkoutStep } from "@/lib/workout/parse-steps";
@@ -125,7 +126,7 @@ export function WorkoutPlayerDialog({
     if (next) {
       // Phones only allow sound after a tap; this tap unlocks it and plays a sample.
       unlockTimerBeep();
-      playTimerBeep();
+      playTimerCue("go");
     }
   }
   const startedAtRef = useRef<number | null>(null);
@@ -344,6 +345,8 @@ export function WorkoutPlayerDialog({
       onOpenChange(false);
       return;
     }
+    if (soundOnRef.current) playTimerCue("finish");
+    haptic("success");
     setRecapOpen(true);
   }
 
@@ -408,11 +411,15 @@ export function WorkoutPlayerDialog({
   useEffect(() => {
     if (!running || timing.mode === "manual" || resting) return;
     const id = window.setInterval(() => {
-      if (soundOnRef.current && remainingRef.current <= 3 && remainingRef.current > 0) playTimerBeep();
+      const cue = countdownCue(remainingRef.current - 1);
       setRemaining((prev) => Math.max(0, prev - 1));
-      if (remainingRef.current <= 1) {
+      if (cue === "tick") {
+        if (soundOnRef.current) playTimerCue("tick");
+        haptic("tick");
+      } else if (cue === "zero") {
         setRunning(false);
-        try { navigator.vibrate?.([200, 100, 200]); } catch { /* unsupported */ }
+        if (soundOnRef.current) playTimerCue("end");
+        haptic("alert");
         setRestFlash((n) => n + 1);
       }
     }, 1000);
@@ -436,9 +443,13 @@ export function WorkoutPlayerDialog({
     if (!resting || !running) return;
     const id = window.setInterval(() => {
       setRestRemaining((prev) => Math.max(0, prev - 1));
-      if (soundOnRef.current && restRemaining <= 3 && restRemaining > 0) playTimerBeep();
-      if (restRemaining <= 1) {
-        try { navigator.vibrate?.([200, 100, 200]); } catch { /* unsupported */ }
+      const cue = countdownCue(restRemaining - 1);
+      if (cue === "tick") {
+        if (soundOnRef.current) playTimerCue("tick");
+        haptic("tick");
+      } else if (cue === "zero") {
+        if (soundOnRef.current) playTimerCue("go");
+        haptic("alert");
         setRestFlash((n) => n + 1);
         setRunning(false);
         endRest();
@@ -463,12 +474,13 @@ export function WorkoutPlayerDialog({
         restSeconds: isExercise ? timing.mode === "tabata" ? timing.rest : prescribedRestSeconds(slide.step.prescription) : 0,
       });
       setRunning(false);
+      if (soundOnRef.current) { unlockTimerBeep(); playTimerCue("set"); }
+      haptic("success");
       if (outcome.restSeconds > 0) {
         setAdvanceAfterRest(outcome.nextExercise);
         setRestRemaining(outcome.restSeconds);
         setResting(true);
         setRunning(true);
-        if (soundOnRef.current) { unlockTimerBeep(); playTimerBeep(); }
       } else if (outcome.nextExercise) advanceExercise();
       else {
           setRemaining(timing.mode === "tabata" ? timing.work : timing.mode === "timed" ? timing.seconds : 0);
@@ -615,7 +627,8 @@ export function WorkoutPlayerDialog({
           <div className="grid h-11 grid-cols-[1fr_auto_auto] items-center gap-2">
             {resting || timing.mode !== "manual" ? <>
               <Button variant="secondary" className="h-11" onClick={() => {
-                if (!running && soundOnRef.current) { unlockTimerBeep(); playTimerBeep(); }
+                if (!running && soundOnRef.current) { unlockTimerBeep(); playTimerCue(resting ? "tick" : "go"); }
+                haptic("tick");
                 setRunning((r) => !r);
               }}>
                 {running ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
