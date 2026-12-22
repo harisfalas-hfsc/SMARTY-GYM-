@@ -144,6 +144,37 @@ export const Route = createFileRoute("/api/public/hooks/daily-run")({
           }
         }
 
+        // Membership renewal reminders: three days before and the day before each renewal.
+        let renewalReminders = 0;
+        if (jobs["renewal-reminders"]?.enabled) {
+          try {
+            const { runRenewalReminders } = await import("@/lib/billing-notify.server");
+            renewalReminders = await runRenewalReminders(db);
+            if (renewalReminders) {
+              await recordRun(db, {
+                jobKey: "renewal-reminders",
+                status: "ok",
+                changed: true,
+                summary: `${renewalReminders} renewal reminder(s) sent.`,
+              });
+            } else {
+              await recordDailyHeartbeat(
+                db,
+                "renewal-reminders",
+                "Checked: no membership renewals due in the next three days so far today.",
+              );
+            }
+          } catch (e) {
+            const message = e instanceof Error ? e.message : "error";
+            failures.push(`renewals:${message}`);
+            await recordRun(db, {
+              jobKey: "renewal-reminders",
+              status: "failed",
+              summary: `Renewal reminders failed: ${message}`,
+            });
+          }
+        }
+
         let checkinReminders = 0;
         if (jobs["checkin-reminders"]?.enabled && firstTickOfHour) {
           try {
@@ -447,6 +478,7 @@ export const Route = createFileRoute("/api/public/hooks/daily-run")({
           motivations,
           wod,
           scheduleReminders,
+          renewalReminders,
           checkinReminders,
           seo,
           health,

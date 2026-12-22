@@ -12,6 +12,7 @@ import { template as workoutDelayCustomer } from './workout-delay-customer'
 import { template as workoutReadyCustomer } from './workout-ready-customer'
 import { template as workoutReadyAdmin } from './workout-ready-admin'
 import { template as paymentFailed } from './payment-failed'
+import { template as membershipRenewal } from './membership-renewal'
 import { template as premiumWelcome } from './premium-welcome'
 import { template as userActivityReport } from './user-activity-report'
 import { template as smartyGift } from './smarty-gift'
@@ -43,6 +44,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'workout-ready-customer': workoutReadyCustomer,
   'workout-ready-admin': workoutReadyAdmin,
   'payment-failed': paymentFailed,
+  'membership-renewal': membershipRenewal,
   'premium-welcome': premiumWelcome,
   'user-activity-report': userActivityReport,
 }

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { planNotice, planOfPriceId } from "@/lib/membership-plans";
+import { planNotice, planOfPriceId, planRenews } from "@/lib/membership-plans";
 
 type DB = SupabaseClient;
 
@@ -38,20 +38,73 @@ function formatDate(iso: string): string {
 
 const DAY_MS = 86_400_000;
 
+export interface RenewalRow {
+  user_id: string;
+  current_period_end: string | null;
+  price_id: string | null;
+  amount_cents: number | null;
+}
+
+export interface RenewalReminder {
+  stage: "3d" | "1d";
+  title: string;
+  body: string;
+  when: string;
+  membership: string;
+  dedupeKey: string;
+}
+
+/**
+ * The reminder a renewing membership is due right now, or null. Three days
+ * before the renewal and again the day before; a Lifetime membership never
+ * renews, so it never gets one. The wording names the price the member pays.
+ */
+export function renewalReminderFor(row: RenewalRow, now: number): RenewalReminder | null {
+  if (!row.current_period_end) return null;
+  const plan = planOfPriceId(row.price_id) ?? "monthly";
+  if (!planRenews(plan)) return null;
+  const end = new Date(row.current_period_end).getTime();
+  if (Number.isNaN(end)) return null;
+  const msLeft = end - now;
+  if (msLeft < 0 || msLeft > 3 * DAY_MS) return null;
+  const when = formatDate(row.current_period_end);
+  const membership = planNotice(plan, row.amount_cents);
+  if (msLeft <= DAY_MS) {
+    return {
+      stage: "1d",
+      title: "Your membership renews tomorrow",
+      body: `Your ${membership} renews on ${when}. Nothing to do: your card on file will be charged automatically. If you'd like to update your card or stop the renewal, you can do it any time from My account.`,
+      when,
+      membership,
+      dedupeKey: `renew-1d:${row.current_period_end}`,
+    };
+  }
+  return {
+    stage: "3d",
+    title: "Your membership renews in 3 days",
+    body: `A friendly heads-up: your ${membership} renews on ${when}. No action is needed. If your card has changed, you can update it in My account so the renewal goes through smoothly.`,
+    when,
+    membership,
+    dedupeKey: `renew-3d:${row.current_period_end}`,
+  };
+}
+
 /**
  * Sends "renews in 3 days" and "renews tomorrow" reminders for memberships that
- * are set to auto-renew. Idempotent per subscription period.
+ * are set to auto-renew: an inbox message, a push and an email, once per
+ * billing period each. Safe to run on every scheduler tick.
  */
 export async function runRenewalReminders(db: DB): Promise<number> {
   const now = Date.now();
-  const horizon = new Date(now + 3 * DAY_MS + 60 * 60 * 1000).toISOString();
+  const horizon = new Date(now + 3 * DAY_MS).toISOString();
 
-  // Read every matching member, 1,000 at a time — no upper cap.
-  const rows: Array<{ user_id: string; current_period_end: string; price_id: string | null; amount_cents: number | null }> = [];
+  // Read every matching member, 1,000 at a time, with no upper cap.
+  const rows: RenewalRow[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db
       .from("subscriptions")
       .select("user_id,current_period_end,status,cancel_at_period_end,price_id,amount_cents")
+      .eq("provider", "stripe")
       .in("status", ["active", "trialing"])
       .eq("cancel_at_period_end", false)
       .not("current_period_end", "is", null)
@@ -60,37 +113,59 @@ export async function runRenewalReminders(db: DB): Promise<number> {
       .order("user_id")
       .range(from, from + 999);
     if (error) throw new Error(error.message);
-    const page = (data ?? []) as Array<{ user_id: string; current_period_end: string; price_id: string | null; amount_cents: number | null }>;
+    const page = (data ?? []) as RenewalRow[];
     rows.push(...page);
     if (page.length < 1000) break;
   }
   let sent = 0;
 
   for (const row of rows) {
-    const end = new Date(row.current_period_end).getTime();
-    if (Number.isNaN(end)) continue;
-    const msLeft = end - now;
-    const when = formatDate(row.current_period_end);
-    const membership = planNotice(planOfPriceId(row.price_id) ?? "monthly", row.amount_cents);
+    const reminder = renewalReminderFor(row, now);
+    if (!reminder) continue;
+    const created = await notifyOnce(db, {
+      userId: row.user_id,
+      kind: "billing",
+      title: reminder.title,
+      body: reminder.body,
+      dedupeKey: reminder.dedupeKey,
+    });
+    if (!created) continue;
+    sent += 1;
 
-    if (msLeft <= DAY_MS) {
-      const created = await notifyOnce(db, {
-        userId: row.user_id,
-        kind: "billing",
-        title: "Your membership renews tomorrow",
-        body: `Your ${membership} renews on ${when}. Nothing to do: your card on file will be charged automatically. If you'd like to update your card or stop the renewal, you can do it any time from My account.`,
-        dedupeKey: `renew-1d:${row.current_period_end}`,
+    try {
+      const { sendPushToUsers } = await import("@/lib/push-notify.server");
+      await sendPushToUsers(db, [row.user_id], {
+        title: reminder.title,
+        body: reminder.body,
+        path: "/account",
+        tag: reminder.dedupeKey,
       });
-      if (created) sent += 1;
-    } else if (msLeft <= 3 * DAY_MS) {
-      const created = await notifyOnce(db, {
-        userId: row.user_id,
-        kind: "billing",
-        title: "Your membership renews in 3 days",
-        body: `A friendly heads-up: your ${membership} renews on ${when}. No action is needed. If your card has changed, you can update it in My account so the renewal goes through smoothly.`,
-        dedupeKey: `renew-3d:${row.current_period_end}`,
-      });
-      if (created) sent += 1;
+    } catch (e) {
+      console.error("[renewal-reminders] push failed:", e);
+    }
+
+    try {
+      const { data: profile } = await db
+        .from("profiles")
+        .select("email,display_name")
+        .eq("id", row.user_id)
+        .maybeSingle();
+      const email = (profile as { email?: string | null } | null)?.email;
+      if (email) {
+        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+        await sendTemplateEmail("membership-renewal", email, {
+          templateData: {
+            name: (profile as { display_name?: string | null } | null)?.display_name ?? undefined,
+            membership: reminder.membership,
+            when: reminder.when,
+            tomorrow: reminder.stage === "1d",
+            manageUrl: "https://smartygym.com/account",
+          },
+          idempotencyKey: `${reminder.dedupeKey}:${row.user_id}`,
+        });
+      }
+    } catch (e) {
+      console.error("[renewal-reminders] email failed:", e);
     }
   }
 

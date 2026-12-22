@@ -46,6 +46,9 @@ export function healthRecipient(config?: CronJobConfig): string {
   return email || DEFAULT_HEALTH_RECIPIENT;
 }
 
+/** A single check that has not answered by then is reported as failed instead of holding up the report. */
+const CHECK_TIMEOUT_MS = 20_000;
+
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 async function countRows(db: DB, table: string): Promise<number> {
@@ -81,32 +84,38 @@ export async function runHealthCheck(
 ): Promise<HealthReport> {
   const startedAt = new Date();
   const on = options.only ? new Set(options.only) : enabledKeys(options.config);
-  const items: HealthCheckItem[] = [];
-  let n = 0;
+  // Every check runs at the same time and keeps its place in the report, so the
+  // whole audit finishes in a few seconds instead of the sum of all checks.
+  const slots: (HealthCheckItem | null)[] = [];
+  const pending: Promise<void>[] = [];
 
-  const add = (key: string, status: CheckStatus, detail: string) => {
-    const def = HEALTH_CHECKS.find((c) => c.key === key);
-    n += 1;
-    items.push({ number: n, key, label: def?.label ?? key, status, detail });
-  };
-
-  const run = async (key: string, fn: () => Promise<[CheckStatus, string]>) => {
+  const run = (key: string, fn: () => Promise<[CheckStatus, string]>): void => {
     if (!on.has(key)) return;
-    try {
-      const [status, detail] = await fn();
-      add(key, status, detail);
-    } catch (e) {
-      add(key, "fail", msg(e));
-    }
+    const slot = slots.push(null) - 1;
+    const label = HEALTH_CHECKS.find((c) => c.key === key)?.label ?? key;
+    const put = (status: CheckStatus, detail: string) => {
+      if (!slots[slot]) slots[slot] = { number: slot + 1, key, label, status, detail };
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        put("fail", `No answer within ${CHECK_TIMEOUT_MS / 1000} seconds.`);
+        resolve();
+      }, CHECK_TIMEOUT_MS);
+    });
+    const work = fn()
+      .then(([status, detail]) => put(status, detail))
+      .catch((e) => put("fail", msg(e)));
+    pending.push(Promise.race([work, timeout]).finally(() => clearTimeout(timer)));
   };
 
-  await run("database", async () => {
+  run("database", async () => {
     const { error } = await db.from("app_settings").select("key").limit(1);
     if (error) return ["fail", `Database read failed: ${error.message}`];
     return ["pass", "Database answered a read request normally."];
   });
 
-  await run("tables", async () => {
+  run("tables", async () => {
     const tables = [
       "profiles",
       "workouts",
@@ -129,7 +138,7 @@ export async function runHealthCheck(
     return ["pass", `All ${tables.length} key tables readable.`];
   });
 
-  await run("library", async () => {
+  run("library", async () => {
     const total = await countRows(db, "exercises");
     const { count: missing } = await db
       .from("exercises")
@@ -143,7 +152,7 @@ export async function runHealthCheck(
     return ["pass", `${total} exercises, every active exercise has media.`];
   });
 
-  await run("media", async () => {
+  run("media", async () => {
     const { data } = await db
       .from("exercises")
       .select("id,gif_path")
@@ -167,7 +176,7 @@ export async function runHealthCheck(
     return ["pass", `Media link works (HTTP 200${size ? `, ${Math.round(size / 1024)} KB` : ""}).`];
   });
 
-  await run("blogimages", async () => {
+  run("blogimages", async () => {
     // Every published article must have a cover that actually loads.
     const { data } = await db
       .from("blog_articles")
@@ -223,7 +232,7 @@ export async function runHealthCheck(
     ];
   });
 
-  await run("ai", async () => {
+  run("ai", async () => {
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) return ["fail", "AI key is not configured — no member can generate a workout."];
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -247,7 +256,7 @@ export async function runHealthCheck(
     return ["fail", `AI request failed with HTTP ${res.status}.`];
   });
 
-  await run("wod", async () => {
+  run("wod", async () => {
     const today = localDateISO(new Date());
     const { count } = await db
       .from("workouts")
@@ -264,13 +273,13 @@ export async function runHealthCheck(
     return ["pass", detail];
   });
 
-  await run("email", async () => {
+  run("email", async () => {
     if (!process.env["LOVABLE_API_KEY"])
       return ["fail", "Email cannot be sent — the mail key is missing."];
     return ["pass", "Email sender configured (this report itself proves delivery)."];
   });
 
-  await run("jobs", async () => {
+  run("jobs", async () => {
     const { getCronConfigs } = await import("@/lib/cron/jobs.server");
     const configs = await getCronConfigs(db);
     const off = Object.values(configs)
@@ -304,7 +313,7 @@ export async function runHealthCheck(
     return [off.length ? "warn" : "pass", parts.join(" · ")];
   });
 
-  await run("pages", async () => {
+  run("pages", async () => {
     const paths = [
       "/",
       "/how-it-works",
@@ -333,7 +342,7 @@ export async function runHealthCheck(
     return ["pass", `All ${paths.length} public pages returned HTTP 200.`];
   });
 
-  await run("sharing", async () => {
+  run("sharing", async () => {
     const { data } = await db
       .from("workouts")
       .select("id")
@@ -347,7 +356,7 @@ export async function runHealthCheck(
     return ["pass", "Share links open correctly."];
   });
 
-  await run("memberdata", async () => {
+  run("memberdata", async () => {
     const bad: string[] = [];
     const checks: [string, () => PromiseLike<{ error: { message: string } | null }>][] = [
       ["logbook", () => db.from("workouts").select("id,scheduled_at,completed_at").limit(1)],
@@ -366,7 +375,7 @@ export async function runHealthCheck(
     return ["pass", "Logbook, progress, player, performance, awards, messages all readable."];
   });
 
-  await run("overdue", async () => {
+  run("overdue", async () => {
     const { getCronConfigs } = await import("@/lib/cron/jobs.server");
     const { CRON_JOB_BY_KEY } = await import("@/lib/cron/registry");
     const configs = await getCronConfigs(db);
@@ -425,7 +434,7 @@ export async function runHealthCheck(
     return ["pass", `${checked.length - waiting.length} scheduled job(s) ran on time${pending}.`];
   });
 
-  await run("generation", async () => {
+  run("generation", async () => {
     const from = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const { data: failedRows } = await db
       .from("workout_generation_failures")
@@ -442,7 +451,9 @@ export async function runHealthCheck(
       .from("workout_generation_requests")
       .select("*", { count: "exact", head: true })
       .eq("status", "failed")
-      .gte("updated_at", from);
+      // Counted by when the member asked, so an old failure that the recovery
+      // job looks at again is not reported as a new one every day.
+      .gte("created_at", from);
     const { count: made } = await db
       .from("workout_generation_requests")
       .select("*", { count: "exact", head: true })
@@ -459,7 +470,7 @@ export async function runHealthCheck(
     return ["pass", `${parts[0]} · no failures, nothing stuck.`];
   });
 
-  await run("payments", async () => {
+  run("payments", async () => {
     const { data: mode } = await db
       .from("app_settings")
       .select("value")
@@ -485,7 +496,7 @@ export async function runHealthCheck(
     return ["pass", detail];
   });
 
-  await run("ritual", async () => {
+  run("ritual", async () => {
     const { count } = await db.from("smarty_rituals").select("*", { count: "exact", head: true });
     const { data: anchor } = await db
       .from("app_settings")
@@ -497,7 +508,7 @@ export async function runHealthCheck(
     return ["pass", `${count} rituals in rotation; today's ritual resolves.`];
   });
 
-  await run("features", async () => {
+  run("features", async () => {
     const bad: string[] = [];
     const q: [
       string,
@@ -554,7 +565,7 @@ export async function runHealthCheck(
     return ["pass", `All feature pages load · ${counts.join(" · ")}.`];
   });
 
-  await run("support", async () => {
+  run("support", async () => {
     const { count } = await db
       .from("support_threads")
       .select("*", { count: "exact", head: true })
@@ -565,7 +576,7 @@ export async function runHealthCheck(
     return ["pass", "No member message waiting longer than 24 hours."];
   });
 
-  await run("errors", async () => {
+  run("errors", async () => {
     const from = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const { data, count } = await db
       .from("error_events")
@@ -589,7 +600,7 @@ export async function runHealthCheck(
     ];
   });
 
-  await run("activity", async () => {
+  run("activity", async () => {
     const [signups, generated, completed, sessions] = await Promise.all([
       since24h(db, "profiles"),
       since24h(db, "workouts"),
@@ -602,6 +613,8 @@ export async function runHealthCheck(
     ];
   });
 
+  await Promise.all(pending);
+  const items = slots.filter((item): item is HealthCheckItem => item !== null);
   const report = buildReport(items, startedAt, options.trigger, healthRecipient(options.config));
   if (!options.skipEmail) report.emailed = await emailReport(report);
   return report;

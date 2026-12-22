@@ -11,6 +11,7 @@ export type CronJobKey =
   | "daily-motivation"
   | "wod-selection"
   | "schedule-reminders"
+  | "renewal-reminders"
   | "checkin-reminders"
   | "seo-refresh"
   | "health-check"
@@ -116,6 +117,28 @@ export const CRON_JOBS: CronJobDefinition[] = [
     channels: ["system"], timeEditable: true,
     contentEditable: false,
     runnable: true,
+    defaults: { enabled: true, hour: 0, minute: 0 },
+  },
+  {
+    key: "renewal-reminders",
+    label: "Membership renewal reminders",
+    description:
+      "Tells members with an auto-renewing Monthly or Annual membership that it is about to renew, three days before and again the day before, naming the price they pay. Lifetime members and members who already stopped their renewal never receive it.",
+    timing: "continuous",
+    timingNote:
+      "Checked every 5 minutes against each member's own renewal date and sent once per billing period.",
+    sends: [
+      {
+        title: "Your membership renews in 3 days",
+        body: "Your SmartyGym membership (their own price) renews on DD Month YYYY. Inbox message, push and email with an Open My account button.",
+      },
+      {
+        title: "Your membership renews tomorrow",
+        body: "Your SmartyGym membership (their own price) renews on DD Month YYYY. Inbox message, push and email with an Open My account button.",
+      },
+    ],
+    channels: ["member-email", "in-app"], timeEditable: false,
+    contentEditable: false,
     defaults: { enabled: true, hour: 0, minute: 0 },
   },
   {

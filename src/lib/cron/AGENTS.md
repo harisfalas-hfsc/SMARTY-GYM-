@@ -1,2 +1,3 @@
 - The single scheduler (/api/public/hooks/daily-run) ticks every 5 minutes; per-member jobs act only on the first tick of each hour and every job is listed in src/lib/cron/registry.ts — why: exact admin-set minutes without duplicate member messages.
 - Blog article creation (with its in-app notice) and the blog member email are separate registry jobs; every job declares its channels (member-email/admin-email/in-app/system) and instant flag for the admin badges/filters — why: each delivery has its own editable time.
+- Health audit checks run at the same time, each with its own time limit, and keep their report order — why: the scheduler's caller waits only a few seconds, and a long sequential audit was cut off before its report was saved or emailed.
