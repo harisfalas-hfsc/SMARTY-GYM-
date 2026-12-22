@@ -17,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import pageHeroImage from "@/assets/explore-blog.jpg";
 
 const SITE = "https://smartygym.com";
 const URL = `${SITE}/blog`;
@@ -172,8 +171,7 @@ function BlogIndex() {
         </ol>
       </nav>
 
-      <PageHeader image={pageHeroImage}
-        eyebrow="Blog"
+      <PageHeader eyebrow="Blog"
         icon={Newspaper}
         title="Fitness Articles"
         subtitle={

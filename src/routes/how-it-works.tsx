@@ -2,7 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/PageHeader";
-import pageHeroImage from "@/assets/hero-training.jpg";
 import { getSmartyWorkoutCounts } from "@/lib/smarty-workouts.functions";
 
 export const Route = createFileRoute("/how-it-works")({
@@ -178,8 +177,7 @@ function HowItWorks() {
   const workoutCount = Route.useLoaderData()?.total ?? 0;
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <PageHeader image={pageHeroImage}
-        eyebrow="How it works"
+      <PageHeader eyebrow="How it works"
         title={
           <>
             Simple &amp; <span className="text-primary">transparent</span>

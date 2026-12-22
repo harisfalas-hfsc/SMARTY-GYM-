@@ -43,7 +43,6 @@ import {
   type ExercisePreferences,
 } from "@/lib/preferences.functions";
 import type { ExerciseSchemaItem } from "@/lib/seo/exercise-schema.functions";
-import pageHeroImage from "@/assets/explore-exercise-library.jpg";
 import { useWebMCP } from "use-webmcp-tool";
 import { runWebMCPTool } from "@/lib/webmcp-telemetry";
 import { getLibraryFilterOptions } from "@/lib/seo/exercise-public.functions";
@@ -620,8 +619,7 @@ export function ExerciseLibraryPage({
   return (
     <div className={`mx-auto w-full max-w-4xl px-4 lg:max-w-7xl lg:px-10 xl:max-w-[1440px] ${targetSection ? "py-4 lg:py-6" : "py-8 sm:py-12 lg:py-16"}`}>
       {!targetSection ? (
-        <PageHeader image={pageHeroImage}
-          eyebrow="Exercise library"
+        <PageHeader eyebrow="Exercise library"
           title={
             <>
               Every <span className="text-primary">movement</span> demonstrated

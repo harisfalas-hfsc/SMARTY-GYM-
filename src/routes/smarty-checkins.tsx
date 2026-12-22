@@ -10,7 +10,6 @@ import { MembershipRequiredDialog } from "@/components/MembershipRequiredDialog"
 import { CheckinsPanel } from "@/components/checkins/CheckinsPanel";
 import { getCheckinAccess } from "@/lib/checkins.functions";
 import { useAuth } from "@/hooks/useAuth";
-import pageHeroImage from "@/assets/explore-checkins.jpg";
 
 export const Route = createFileRoute("/smarty-checkins")({
   component: SmartyCheckinsPage,
@@ -44,7 +43,6 @@ function SmartyCheckinsPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
       <PageHeader
-        image={pageHeroImage}
         eyebrow="Smarty Check-ins"
         title={<>Check in. Score. <span className="text-primary">Train smarter.</span></>}
         subtitle={

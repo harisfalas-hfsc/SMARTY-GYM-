@@ -398,7 +398,7 @@ function CoachPage() {
           className="mb-6"
           eyebrow="Create Your Own Workout"
           title="Complete your training profile first"
-          subtitle="Your workout builds around you — it needs your profile before the first workout."
+          subtitle="Your workout builds around you, so it needs your profile before the first workout."
         />
         <div className="app-card p-5 text-center">
           <p className="text-sm text-muted-foreground">
@@ -443,7 +443,7 @@ function CoachPage() {
         className="mb-6"
         eyebrow="Create Your Own Workout"
         title={name ? `${name}, what's your workout today?` : "What's your workout today?"}
-        subtitle="Your workout builder already knows your profile. Answer below — or let it decide for you."
+        subtitle="Your workout builder already knows your profile. Answer below, or let it decide for you."
       />
 
       {modeToggle}

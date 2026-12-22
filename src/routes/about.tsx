@@ -20,7 +20,6 @@ import {
   BookOpen,
   ChevronRight,
 } from "lucide-react";
-import pageHeroImage from "@/assets/about-smartygym-card.jpg";
 import { getSmartyWorkoutCounts } from "@/lib/smarty-workouts.functions";
 import { DesktopAboutLanding } from "@/components/about/DesktopAboutLanding";
 import harisPhoto from "@/assets/haris-falas-coach.jpg";
@@ -105,8 +104,7 @@ function AboutPage() {
     <>
     <DesktopAboutLanding page="about" workoutCount={workoutCount} />
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:hidden">
-      <PageHeader image={pageHeroImage}
-        eyebrow="About"
+      <PageHeader eyebrow="About"
         title={
           <>
             Your gym <span className="text-primary">re-imagined</span>

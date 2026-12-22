@@ -4,7 +4,6 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { iconInk } from "@/lib/icon-tone";
-import wodPhoto from "@/assets/hero-wod-card.jpg";
 import coachPhoto from "@/assets/haris-falas-coach.jpg";
 
 const title = "Workout of the Day Philosophy — Planned Training | SmartyGym";
@@ -41,7 +40,7 @@ const energySystems = [
 function AboutWorkoutOfTheDay() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <PageHeader image={wodPhoto} eyebrow="The philosophy" title="Workout of the Day" subtitle="A purposeful session today. A coherent training plan over time." />
+      <PageHeader eyebrow="The philosophy" title="Workout of the Day" titleClassName="max-sm:flex-nowrap max-sm:whitespace-nowrap max-sm:text-[min(1.875rem,7.4vw)]" subtitle="A purposeful session today. A coherent training plan over time." />
 
       <section className="pb-8 sm:pb-12">
         <div className="flex items-center gap-3">

@@ -6,7 +6,6 @@ import { MembershipCheckoutDialog } from "@/components/MembershipCheckoutDialog"
 import { ArrowRight, Crown, ShieldCheck } from "lucide-react";
 import { iconTone } from "@/lib/icon-tone";
 import { PageHeader } from "@/components/PageHeader";
-import pageHeroImage from "@/assets/premium-membership-card.jpg";
 import { cn } from "@/lib/utils";
 import {
   MEMBERSHIP_PLANS,
@@ -137,8 +136,7 @@ function PricingPage() {
   const perMonth = `€${(annualMonthlyEquivalentCents() / 100).toFixed(2)}`;
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <PageHeader image={pageHeroImage}
-        eyebrow="Pricing"
+      <PageHeader eyebrow="Pricing"
         title={
           <>
             Two memberships

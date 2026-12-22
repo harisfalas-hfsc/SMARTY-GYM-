@@ -82,10 +82,10 @@ function WodPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <PageHeader image={pageHeroImage} eyebrow="SMARTYGYM" title="Workout of the Day" className="mb-3" />
+      <PageHeader eyebrow="SMARTYGYM" title="Workout of the Day" className="mb-3" titleClassName="max-sm:flex-nowrap max-sm:whitespace-nowrap max-sm:text-[min(1.875rem,7.4vw)]" />
 
       <div className="mb-8 text-center">
-          <p className="mx-auto hidden max-w-3xl text-center text-base leading-6 text-muted-foreground md:block">
+          <p className="mx-auto hidden max-w-6xl text-center text-base leading-6 text-muted-foreground md:block">
             Every training day <span className="font-semibold text-primary">SmartyGym</span> delivers TWO fresh, expertly designed workouts following a strategic periodization cycle — one with equipment and one without. On recovery days, we provide a single guided recovery session. Each day focuses on a different category and difficulty level. Our workouts follow a science-based periodization approach designed by{" "}
             <Link to="/haris-falas" className="font-semibold text-primary">Coach Haris Falas</Link>
             , ensuring that within each weekly cycle, you train all fitness parameters. Unlike random workouts you find on YouTube or Instagram, following{" "}

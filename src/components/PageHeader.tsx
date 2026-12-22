@@ -18,13 +18,12 @@ interface PageHeaderProps {
    */
   as?: "h1" | "h2" | "p";
   titleClassName?: string;
-  /** Desktop-only banner picture. Mobile layout is unchanged. */
-  image?: string;
 }
 
 /**
  * Standard page header used across every route:
- * centered eyebrow + centered uppercase title in one consistent size.
+ * centered eyebrow + centered uppercase title in one consistent size,
+ * with no banner picture, on mobile and desktop alike.
  * Any icon sits inline with the title on a single line, mobile included.
  */
 export function PageHeader({
@@ -36,54 +35,30 @@ export function PageHeader({
   className,
   as: Heading = "h1",
   titleClassName,
-  image,
 }: PageHeaderProps) {
   const Icon = typeof icon === "function" ? icon : null;
   return (
     <div className={cn("mb-8 text-center", className)}>
-      <div
-        className={
-          image
-            ? "lg:relative lg:overflow-hidden lg:rounded-3xl lg:border-2 lg:border-primary/40 lg:px-14 lg:py-20 lg:text-left lg:shadow-soft"
-            : undefined
-        }
-      >
-        {image && (
-          <>
-            <img
-              src={image}
-              alt=""
-              aria-hidden="true"
-              loading="eager"
-              className="absolute inset-0 hidden h-full w-full object-cover lg:block"
-            />
-            <div className="absolute inset-0 hidden bg-gradient-to-r from-background via-background/85 to-background/10 lg:block" />
-          </>
+      {eyebrow && (
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary">{eyebrow}</p>
+      )}
+      <Heading
+        className={cn(
+          "flex flex-wrap items-center justify-center gap-x-2 text-balance text-3xl font-extrabold uppercase tracking-tight sm:text-4xl",
+          eyebrow ? "mt-2" : "mt-0",
+          titleClassName,
         )}
-        <div className={image ? "lg:relative lg:max-w-2xl" : undefined}>
-          {eyebrow && (
-            <p className="text-xs font-semibold uppercase tracking-wider text-primary">{eyebrow}</p>
-          )}
-          <Heading
-            className={cn(
-              "flex flex-wrap items-center justify-center gap-x-2 text-balance text-3xl font-extrabold uppercase tracking-tight sm:text-4xl",
-              image && "lg:justify-start lg:text-5xl",
-              eyebrow ? "mt-2" : "mt-0",
-              titleClassName,
-            )}
-          >
-            {Icon && (
-              <Icon
-                className={`h-7 w-7 shrink-0 sm:h-8 sm:w-8 ${iconInk(typeof title === "string" ? title : "page")}`}
-              />
-            )}
-            {typeof icon === "string" && (
-              <span className="text-2xl leading-none sm:text-3xl">{icon}</span>
-            )}
-            <span className="min-w-0">{title}</span>
-          </Heading>
-        </div>
-      </div>
+      >
+        {Icon && (
+          <Icon
+            className={`h-7 w-7 shrink-0 sm:h-8 sm:w-8 ${iconInk(typeof title === "string" ? title : "page")}`}
+          />
+        )}
+        {typeof icon === "string" && (
+          <span className="text-2xl leading-none sm:text-3xl">{icon}</span>
+        )}
+        <span className="min-w-0">{title}</span>
+      </Heading>
 
       {subtitle && (
         <p
