@@ -1,11 +1,24 @@
-import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
-import { CreatorLink } from "@/components/community/CreatorLink";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { loadRemoteCached } from "@/lib/remote-data";
-import { useEffect, useState } from "react";
-import { Loader2, Trophy, Users, Star, MessageSquare, Dumbbell, Flame } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { useState, type ReactNode } from "react";
+import {
+  Loader2,
+  Trophy,
+  Users,
+  Star,
+  MessageSquare,
+  Dumbbell,
+  Flame,
+  ArrowRight,
+  Clock,
+  ThumbsUp,
+  CheckCircle2,
+  type LucideIcon,
+} from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -20,27 +33,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  type CarouselApi,
-} from "@/components/ui/carousel";
-import { SwipeToExplore } from "@/components/ui/SwipeToExplore";
+import { CreatorLink } from "@/components/community/CreatorLink";
 import { MemberAvatar } from "@/components/community/MemberCard";
-import { normalizeStars } from "@/lib/workout/spec";
-import {
-  CommunityGateDialog,
-  useCommunityAccess,
-} from "@/components/community/useCommunityAccess";
+import { CommunityGateDialog, useCommunityAccess } from "@/components/community/useCommunityAccess";
 import {
   fetchCommunityCreators,
   fetchCommunityWorkouts,
   fetchLatestComments,
   fetchLeaders,
+  fetchCategories,
 } from "@/lib/community-queries";
+import { CATEGORIES, normalizeStars } from "@/lib/workout/spec";
+import { supabase } from "@/integrations/supabase/client";
 import type {
   CommunityComment,
   CommunityMember,
@@ -49,15 +53,23 @@ import type {
 import pageHeroImage from "@/assets/community-card.jpg";
 
 export const Route = createFileRoute("/community/")({
+  validateSearch: z.object({
+    tab: z.string().default("feed").catch("feed"),
+    category: z.string().default("").catch(""),
+    workoutSort: z.string().default("latest").catch("latest"),
+    memberSort: z.string().default("score").catch("score"),
+    rankSort: z.string().default("completed").catch("completed"),
+    talkSort: z.string().default("newest").catch("newest"),
+  }),
   head: () => ({
     meta: [
-      { title: "Smarty Community — Train together | SmartyGym" },
+      { title: "Smarty Community | Train together | SmartyGym" },
       {
         name: "description",
         content:
           "Shared workouts from every Smarty member, member rankings, workout rankings and the comments on every shared session.",
       },
-      { property: "og:title", content: "Smarty Community — Train together" },
+      { property: "og:title", content: "Smarty Community | Train together" },
       {
         property: "og:description",
         content: "Shared workouts, member rankings, workout rankings and shared-workout comments.",
@@ -65,8 +77,11 @@ export const Route = createFileRoute("/community/")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://smartygym.com/community" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Smarty Community — Train together" },
-      { name: "twitter:description", content: "Shared workouts, member rankings, workout rankings and shared-workout comments." },
+      { name: "twitter:title", content: "Smarty Community | Train together" },
+      {
+        name: "twitter:description",
+        content: "Shared workouts, member rankings, workout rankings and shared-workout comments.",
+      },
     ],
     links: [{ rel: "canonical", href: "https://smartygym.com/community" }],
     scripts: [
@@ -79,7 +94,7 @@ export const Route = createFileRoute("/community/")({
               "@type": "CollectionPage",
               "@id": "https://smartygym.com/community#webpage",
               url: "https://smartygym.com/community",
-              name: "Smarty Community — Train together",
+              name: "Smarty Community | Train together",
               inLanguage: "en",
               isPartOf: { "@id": "https://smartygym.com/#website" },
               publisher: { "@id": "https://smartygym.com/#organization" },
@@ -109,7 +124,7 @@ type MemberSortKey = "score" | "current_streak" | "workouts_completed" | "workou
 type RankSortKey = "completed" | "liked" | "rated" | "commented";
 type TalkSortKey = "newest" | "oldest" | "discussed";
 
-const SLOTS = 10;
+const PREVIEW_LIMIT = 10;
 
 const MEMBER_FILTERS: { value: MemberSortKey; label: string; unit: string }[] = [
   { value: "score", label: "Score", unit: "pts" },
@@ -136,459 +151,459 @@ const TALK_FILTERS: { value: TalkSortKey; label: string }[] = [
   { value: "discussed", label: "Most discussed" },
 ];
 
-/** Highlight a keyword in the site blue. */
-function Hi({ children }: { children: React.ReactNode }) {
-  return <span className="font-semibold text-primary">{children}</span>;
-}
-
-/** Short per-panel description shown under the main subtitle; changes as you swipe. */
-const PANEL_DESCRIPTIONS: React.ReactNode[] = [
-  <>
-    <Hi>Share</Hi> your own workouts and <Hi>train</Hi> sessions created by other members. Every
-    shared workout is ready to open, save and log.
-  </>,
-  <>
-    Members climb the <Hi>rankings</Hi> by training, sharing and staying consistent. Complete
-    workouts, keep your streak alive and take your place at the top.
-  </>,
-  <>
-    The most completed, liked, rated and discussed workouts rise here. <Hi>Train</Hi> the community
-    favourites and see which sessions everyone loves.
-  </>,
-  <>
-    Real feedback on every shared session. Read what members say, join the conversation and help
-    others <Hi>discover</Hi> their next workout.
-  </>,
-];
-
-/** A distinct badge for every one of the ten positions. */
-const POSITION_BADGES = ["🥇", "🥈", "🥉", "🏅", "🎖️", "⭐", "🔥", "💪", "⚡", "🎯"];
-
-function badgeFor(index: number) {
-  return POSITION_BADGES[index] ?? "•";
-}
+type FeedComment = CommunityComment & { workout_name?: string | null };
+const COMMUNITY_TABS = [
+  { value: "feed", label: "Feed" },
+  { value: "discover", label: "Discover" },
+  { value: "leaderboard", label: "Leaderboard" },
+  { value: "mine", label: "My Community" },
+] as const;
+const browseSearch = { sort: "latest", difficulty: 0, category: "", q: "" };
 
 function CommunityPage() {
-  const navigate = useNavigate();
-  const { freeAccessMode } = useFreeAccessMode();
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const access = useCommunityAccess();
-
-  const [mobileApi, setMobileApi] = useState<CarouselApi>();
-  const [desktopApi, setDesktopApi] = useState<CarouselApi>();
-  const [mobilePanel, setMobilePanel] = useState(0);
-  const [desktopPanel, setDesktopPanel] = useState(0);
-
-  const [workoutSort, setWorkoutSort] = useState<WorkoutSortKey>("latest");
-  const [memberSort, setMemberSort] = useState<MemberSortKey>("score");
-  const [rankSort, setRankSort] = useState<RankSortKey>("completed");
-  const [talkSort, setTalkSort] = useState<TalkSortKey>("newest");
-
-  const [workouts, setWorkouts] = useState<CardData[] | null>(null);
-  const [members, setMembers] = useState<CommunityMember[] | null>(null);
-  const [ranked, setRanked] = useState<CardData[] | null>(null);
-  const [comments, setComments] = useState<
-    (CommunityComment & { workout_name?: string | null })[] | null
-  >(null);
-
-  useEffect(() => {
-    let active = true;
-    setWorkouts(null);
-    void loadRemoteCached(`community:workouts:${workoutSort}`, () =>
-      fetchCommunityWorkouts({ sort: workoutSort, limit: SLOTS }),
-    ).then((r) => {
-      if (active) setWorkouts(r);
-    });
-    return () => {
-      active = false;
-    };
-  }, [workoutSort]);
-
-  useEffect(() => {
-    let active = true;
-    setMembers(null);
-    const load =
-      memberSort === "workouts_shared"
-        ? fetchCommunityCreators("workouts_shared", SLOTS)
-        : fetchLeaders(memberSort, SLOTS);
-    void loadRemoteCached(`community:members:${memberSort}`, () => load).then((r) => {
-      if (active) setMembers(r);
-    });
-    return () => {
-      active = false;
-    };
-  }, [memberSort]);
-
-  useEffect(() => {
-    let active = true;
-    setRanked(null);
-    void loadRemoteCached(`community:ranked:${rankSort}`, () =>
-      fetchCommunityWorkouts({ sort: rankSort, limit: SLOTS }),
-    ).then((r) => {
-      if (active) setRanked(r);
-    });
-    return () => {
-      active = false;
-    };
-  }, [rankSort]);
-
-  useEffect(() => {
-    let active = true;
-    setComments(null);
-    void loadRemoteCached(`community:comments:${talkSort}`, () =>
-      fetchLatestComments(30, talkSort === "oldest" ? "oldest" : "newest"),
-    ).then((rows) => {
-      if (!active) return;
-      if (talkSort !== "discussed") return setComments(rows.slice(0, SLOTS));
-      const counts = new Map<string, number>();
-      for (const c of rows) counts.set(c.workout_id, (counts.get(c.workout_id) ?? 0) + 1);
-      setComments(
-        [...rows]
-          .sort(
-            (a, b) =>
-              (counts.get(b.workout_id) ?? 0) - (counts.get(a.workout_id) ?? 0) ||
-              +new Date(b.created_at) - +new Date(a.created_at),
-          )
-          .slice(0, SLOTS),
-      );
-    });
-    return () => {
-      active = false;
-    };
-  }, [talkSort]);
-
-  useEffect(() => {
-    if (!mobileApi) return;
-    const updatePanel = () => setMobilePanel(mobileApi.selectedScrollSnap());
-    updatePanel();
-    mobileApi.on("select", updatePanel);
-    mobileApi.on("reInit", updatePanel);
-    return () => {
-      mobileApi.off("select", updatePanel);
-      mobileApi.off("reInit", updatePanel);
-    };
-  }, [mobileApi]);
-
-  useEffect(() => {
-    if (!desktopApi) return;
-    const updatePanel = () => setDesktopPanel(desktopApi.selectedScrollSnap());
-    updatePanel();
-    desktopApi.on("select", updatePanel);
-    desktopApi.on("reInit", updatePanel);
-    return () => {
-      desktopApi.off("select", updatePanel);
-      desktopApi.off("reInit", updatePanel);
-    };
-  }, [desktopApi]);
-
-  function open(id: string) {
-    access.guard(() =>
-      navigate({ to: "/community/workout/$workoutId", params: { workoutId: id } }),
-    );
+  const tab = COMMUNITY_TABS.some((t) => t.value === search.tab) ? search.tab : "feed";
+  const workoutSort = search.workoutSort === "oldest" ? "oldest" : "latest";
+  const memberSort = MEMBER_FILTERS.find((f) => f.value === search.memberSort)?.value ?? "score";
+  const rankSort = RANK_FILTERS.find((f) => f.value === search.rankSort)?.value ?? "completed";
+  const talkSort = TALK_FILTERS.find((f) => f.value === search.talkSort)?.value ?? "newest";
+  function change(
+    key: "tab" | "category" | "workoutSort" | "memberSort" | "rankSort" | "talkSort",
+    value: string,
+  ) {
+    void navigate({ search: (prev) => ({ ...prev, [key]: value }), resetScroll: false });
   }
 
-  const panels = [
-    <SharedWorkoutsPanel
-      key="shared"
-      rows={workouts}
-      sort={workoutSort}
-      onSort={setWorkoutSort}
-      onOpen={open}
-    />,
-    <MemberRankingPanel key="members" rows={members} sort={memberSort} onSort={setMemberSort} />,
-    <WorkoutRankingPanel
-      key="ranked"
-      rows={ranked}
-      sort={rankSort}
-      onSort={setRankSort}
-      onOpen={open}
-    />,
-    <TalkPanel
-      key="talk"
-      comments={comments}
-      sort={talkSort}
-      onSort={setTalkSort}
-      onOpen={open}
-    />,
-  ];
+  const workouts = useQuery({
+    queryKey: ["community", "discover", workoutSort, search.category],
+    queryFn: () =>
+      fetchCommunityWorkouts({
+        sort: workoutSort,
+        category: search.category || null,
+        limit: PREVIEW_LIMIT,
+      }),
+    enabled: tab === "discover",
+    staleTime: 60_000,
+  });
+  const categories = useQuery({
+    queryKey: ["community", "categories"],
+    queryFn: fetchCategories,
+    enabled: tab === "discover",
+    staleTime: 60_000,
+  });
+  const members = useQuery({
+    queryKey: ["community", "members", memberSort],
+    queryFn: () =>
+      memberSort === "workouts_shared"
+        ? fetchCommunityCreators("workouts_shared", PREVIEW_LIMIT)
+        : fetchLeaders(memberSort, PREVIEW_LIMIT),
+    enabled: tab === "leaderboard",
+    staleTime: 60_000,
+  });
+  const ranked = useQuery({
+    queryKey: ["community", "ranked", rankSort],
+    queryFn: () => fetchCommunityWorkouts({ sort: rankSort, limit: PREVIEW_LIMIT }),
+    enabled: tab === "leaderboard",
+    staleTime: 60_000,
+  });
+  const comments = useQuery({
+    queryKey: ["community", "comments", talkSort],
+    queryFn: async () => {
+      const rows = await fetchLatestComments(30, talkSort === "oldest" ? "oldest" : "newest");
+      if (talkSort !== "discussed") return rows.slice(0, PREVIEW_LIMIT);
+      const counts = new Map<string, number>();
+      for (const c of rows) counts.set(c.workout_id, (counts.get(c.workout_id) ?? 0) + 1);
+      return [...rows]
+        .sort(
+          (a, b) =>
+            (counts.get(b.workout_id) ?? 0) - (counts.get(a.workout_id) ?? 0) ||
+            +new Date(b.created_at) - +new Date(a.created_at),
+        )
+        .slice(0, PREVIEW_LIMIT);
+    },
+    enabled: tab === "feed",
+    staleTime: 60_000,
+  });
+
+  function open(id: string) {
+    access.guard(() => {
+      void navigate({ to: "/community/workout/$workoutId", params: { workoutId: id } });
+    });
+  }
+  const categoryOptions = (categories.data ?? []).filter((c) =>
+    CATEGORIES.includes(c as (typeof CATEGORIES)[number]),
+  );
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <PageHeader image={pageHeroImage}
-        eyebrow="Smarty Community"
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-10">
+      <PageHeader
+        eyebrow="SmartyGym"
         icon={Users}
-        title="Together"
-        mobileSubtitle={<>Train together, share workouts and celebrate your progress.<span className="mt-2 block">{PANEL_DESCRIPTIONS[mobilePanel]}</span></>}
-        subtitle={
-          <>
-            <Hi>Train</Hi> together. <Hi>Share</Hi> your workouts. <Hi>Discover</Hi> sessions from
-            every Smarty member, climb the <Hi>rankings</Hi> and take your place in the community.
-          </>
-        }
+        title="Smarty Community"
+        subtitle="Train together, share workouts and celebrate your progress."
+        mobileDescriptionCard={false}
+        className="mb-6"
       />
-      <p className="mt-3 hidden text-center text-sm text-muted-foreground md:block">
-        {PANEL_DESCRIPTIONS[desktopPanel]}
-      </p>
-
-
-      <div className="md:hidden">
-        <SwipeToExplore
-          onPrev={() => mobileApi?.scrollPrev()}
-          onNext={() => mobileApi?.scrollNext()}
-        />
-        <CarouselDots api={mobileApi} activeIndex={mobilePanel} count={panels.length} />
-        <Carousel setApi={setMobileApi} opts={{ loop: true, align: "center" }} className="w-full">
-          <CarouselContent className="-ml-3">
-            {panels.map((panel, i) => (
-              <CarouselItem key={i} className="basis-[84%] pl-3">
-                <div className="h-[560px]">{panel}</div>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-        </Carousel>
-      </div>
-
-      <div className="hidden md:block">
-        <CarouselDots api={desktopApi} activeIndex={desktopPanel} count={panels.length} />
-        <Carousel setApi={setDesktopApi} opts={{ loop: true, align: "center" }} className="w-full">
-          <CarouselPrevious className="-left-11 z-10 hidden h-8 w-8 rounded-full border border-coach-line bg-card/80 text-primary shadow-soft backdrop-blur-sm hover:bg-primary/10 md:flex [&>svg]:h-4 [&>svg]:w-4" />
-          <CarouselContent className="-ml-4">
-            {panels.map((panel, i) => (
-              <CarouselItem key={i} className="basis-[72%] pl-4 lg:basis-[56%]">
-                <div className="h-[620px]">{panel}</div>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-          <CarouselNext className="-right-11 z-10 hidden h-8 w-8 rounded-full border border-coach-line bg-card/80 text-primary shadow-soft backdrop-blur-sm hover:bg-primary/10 md:flex [&>svg]:h-4 [&>svg]:w-4" />
-        </Carousel>
-      </div>
-
-      <div className="mt-8 text-center">
-        <Button asChild className="h-12 rounded-2xl px-6 font-bold">
-          <Link
-            to="/community/workouts"
-            search={{ sort: "latest", difficulty: 0, category: "", q: "" }}
-          >
-            See all shared workouts
-          </Link>
-        </Button>
-      </div>
-
-      {access.checked && !access.premium && (
-        <p className="mt-4 text-center text-sm text-muted-foreground">
-          {freeAccessMode ? (
-            <>
-              <Link to="/auth" className="font-semibold text-primary hover:text-primary/80">
-                Sign in
-              </Link>{" "}
-              to open workouts, like, comment, and train shared sessions.
-            </>
-          ) : (
-            <>
-              <Link
-                to="/auth"
-                className="font-semibold text-primary hover:text-primary/80"
+      <Tabs value={tab} onValueChange={(value) => change("tab", value)}>
+        <TabsList
+          aria-label="Community sections"
+          className="mb-6 grid h-auto w-full grid-cols-[0.7fr_0.9fr_1.15fr_1.25fr] justify-start gap-0 rounded-none border-b border-border bg-transparent p-0 md:flex md:gap-8"
+        >
+          {COMMUNITY_TABS.map((t) => (
+            <TabsTrigger
+              key={t.value}
+              value={t.value}
+              className="min-w-0 rounded-none border-b-2 border-transparent px-1 py-4 text-[11px] font-semibold text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none sm:px-3 sm:text-sm md:px-0 md:text-base"
+            >
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="feed" className="space-y-8">
+          <Welcome onDiscover={() => change("tab", "discover")} />
+          <TalkPanel
+            comments={comments.data ?? null}
+            error={comments.isError}
+            sort={talkSort}
+            onSort={(v) => change("talkSort", v)}
+            onOpen={open}
+            onDiscover={() => change("tab", "discover")}
+          />
+        </TabsContent>
+        <TabsContent value="discover" className="space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <SectionHeading
+              title="Find your next workout"
+              description="Discover sessions created and shared by SmartyGym members."
+            />
+            <SortControl
+              label="Sort shared workouts"
+              value={workoutSort}
+              options={WORKOUT_FILTERS}
+              onChange={(v) => change("workoutSort", v)}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2" aria-label="Workout categories">
+            <Button
+              variant={!search.category ? "default" : "outline"}
+              className="rounded-full"
+              aria-pressed={!search.category}
+              onClick={() => change("category", "")}
+            >
+              All
+            </Button>
+            {categoryOptions.map((c) => (
+              <Button
+                key={c}
+                variant={search.category === c ? "default" : "outline"}
+                className="rounded-full text-xs"
+                aria-pressed={search.category === c}
+                onClick={() => change("category", c)}
               >
-                {access.signedIn ? (access.wasPremium ? "Renew membership" : "Subscribe") : "Join SmartyGym"}
-              </Link>{" "}
-              to open workouts, like, comment, and train shared sessions.
-            </>
+                {c}
+              </Button>
+            ))}
+          </div>
+          {workouts.isError ? (
+            <LoadError />
+          ) : !workouts.data ? (
+            <Spinner />
+          ) : workouts.data.length ? (
+            <WorkoutGrid rows={workouts.data} onOpen={open} />
+          ) : (
+            <Invitation
+              icon={Dumbbell}
+              title="No shared workouts yet"
+              description={
+                search.category
+                  ? "There are no shared workouts in this category yet. Explore another category or create a session of your own."
+                  : "Be the first to inspire the community with a workout of your own."
+              }
+            >
+              <CreateLink />
+            </Invitation>
           )}
-        </p>
-      )}
-
-
-
+          <div className="flex justify-center">
+            <Button asChild variant="outline" className="h-11">
+              <Link
+                to="/community/workouts"
+                search={{ ...browseSearch, sort: workoutSort, category: search.category }}
+              >
+                See all shared workouts <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+          <Invitation
+            icon={Dumbbell}
+            title="Your workout could inspire someone"
+            description="Create a session of your own, then use its Share with community option to let other members train it."
+          >
+            <CreateLink />
+          </Invitation>
+        </TabsContent>
+        <TabsContent value="leaderboard" className="space-y-6">
+          <SectionHeading
+            title="Celebrate the community"
+            description="Discover active members and the shared sessions the community enjoys most."
+          />
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+            <MemberRankingPanel
+              rows={members.data ?? null}
+              error={members.isError}
+              sort={memberSort}
+              onSort={(v) => change("memberSort", v)}
+            />
+            <WorkoutRankingPanel
+              rows={ranked.data ?? null}
+              error={ranked.isError}
+              sort={rankSort}
+              onSort={(v) => change("rankSort", v)}
+              onOpen={open}
+            />
+          </div>
+        </TabsContent>
+        <TabsContent value="mine">
+          {!access.checked ? (
+            <Spinner />
+          ) : !access.signedIn ? (
+            <Invitation
+              icon={Users}
+              title="Your place in the community"
+              description="Sign in to see the workouts you have shared and your community activity."
+            >
+              <Button asChild className="h-11">
+                <Link to="/auth">Sign in</Link>
+              </Button>
+            </Invitation>
+          ) : (
+            <MyCommunity
+              userId={access.userId!}
+              onOpen={open}
+              onLeaderboard={() => change("tab", "leaderboard")}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
       <CommunityGateDialog
         open={access.gateOpen}
         onOpenChange={access.setGateOpen}
         signedIn={access.signedIn}
+        wasPremium={access.wasPremium}
       />
     </div>
   );
 }
 
-function CarouselDots({
-  api,
-  activeIndex,
-  count,
+function Welcome({ onDiscover }: { onDiscover: () => void }) {
+  return (
+    <section className="app-card overflow-hidden md:grid md:grid-cols-2">
+      <img
+        src={pageHeroImage}
+        alt="Training together with the SmartyGym community"
+        width={1200}
+        height={800}
+        fetchPriority="high"
+        className="aspect-[16/9] w-full object-cover md:aspect-auto md:h-full md:min-h-72"
+      />
+      <div className="flex flex-col justify-center gap-4 p-5 sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-wider text-primary">Better together</p>
+        <h2 className="text-2xl font-bold leading-tight sm:text-3xl">
+          Train together, grow together
+        </h2>
+        <p className="text-sm leading-6 text-muted-foreground sm:text-base">
+          Find a workout you love, share a session you created, and encourage other members along
+          the way.
+        </p>
+        <Button className="mt-2 h-12 w-full md:w-fit" onClick={onDiscover}>
+          Discover workouts <ArrowRight className="ml-2 h-4 w-4" />
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function SectionHeading({ title, description }: { title: string; description: string }) {
+  return (
+    <div>
+      <h2 className="text-xl font-bold sm:text-2xl">{title}</h2>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
+    </div>
+  );
+}
+
+function SortControl({
+  label,
+  value,
+  options,
+  onChange,
 }: {
-  api: CarouselApi | undefined;
-  activeIndex: number;
-  count: number;
+  label: string;
+  value: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (v: string) => void;
 }) {
   return (
-    <div className="mb-3 flex h-5 items-center justify-center gap-2" aria-label="Community panels">
-      {Array.from({ length: count }, (_, index) => (
-        <Button
-          key={index}
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={`Go to panel ${index + 1}${index === 0 ? ": Shared workouts" : ""}`}
-          aria-current={activeIndex === index ? "true" : undefined}
-          onClick={() => api?.scrollTo(index)}
-          className="h-5 w-5 rounded-full p-0 hover:bg-transparent"
-        >
-          <span
-            className={`block rounded-full transition-all ${
-              activeIndex === index ? "h-2.5 w-5 bg-primary" : "h-2 w-2 bg-muted-foreground/35"
-            }`}
-          />
-        </Button>
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label} className="h-11 w-full bg-card sm:w-44">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Invitation({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="app-card flex flex-col items-start gap-3 p-5 sm:p-6">
+      <Icon className="h-7 w-7 text-primary" aria-hidden="true" />
+      <h3 className="text-lg font-bold">{title}</h3>
+      <p className="max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
+      {children && <div className="mt-1">{children}</div>}
+    </section>
+  );
+}
+
+function CreateLink() {
+  return (
+    <Button asChild className="h-11">
+      <Link to="/create-your-own-workout">
+        Create a workout <ArrowRight className="ml-2 h-4 w-4" />
+      </Link>
+    </Button>
+  );
+}
+function Spinner() {
+  return (
+    <div className="grid min-h-40 place-items-center" role="status" aria-label="Loading community">
+      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      <span className="sr-only">Loading community</span>
+    </div>
+  );
+}
+function LoadError() {
+  return (
+    <p role="alert" className="app-card p-5 text-sm text-muted-foreground">
+      We could not load this section. Please refresh and try again.
+    </p>
+  );
+}
+
+function WorkoutGrid({ rows, onOpen }: { rows: CardData[]; onOpen: (id: string) => void }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {rows.map((w) => (
+        <WorkoutCard key={w.id} workout={w} onOpen={onOpen} />
       ))}
     </div>
   );
 }
 
-/* ---------------- shared shell ---------------- */
+function WorkoutCard({ workout: w, onOpen }: { workout: CardData; onOpen: (id: string) => void }) {
+  return (
+    <article className="app-card flex h-full flex-col p-5">
+      <div className="flex items-center gap-3">
+        <MemberAvatar name={w.creator_name} avatar={w.creator_avatar} size={10} />
+        <div className="min-w-0 text-sm">
+          <p className="text-xs text-muted-foreground">Shared by</p>
+          <CreatorLink userId={w.creator_id} name={w.creator_name} className="font-semibold" />
+        </div>
+      </div>
+      <p className="mt-5 text-xs font-bold uppercase tracking-wide text-primary">{w.category}</p>
+      <h3 className="mt-2 break-words text-xl font-bold leading-snug">{w.name}</h3>
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <Clock className="h-4 w-4" />
+          {w.duration_min} min
+        </span>
+        <span
+          aria-label={`Difficulty ${normalizeStars(w.difficulty_stars)} stars`}
+          className="text-primary"
+        >
+          {"★".repeat(normalizeStars(w.difficulty_stars) || 1)}
+        </span>
+      </div>
+      {w.equipment?.length ? (
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{w.equipment.join(", ")}</p>
+      ) : null}
+      <div className="mb-5 mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1">
+          <ThumbsUp className="h-3.5 w-3.5" />
+          {w.likes} likes
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <MessageSquare className="h-3.5 w-3.5" />
+          {w.comments_count} comments
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          {w.completions} completions
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <Star className="h-3.5 w-3.5" />
+          {w.rating_count ? `${Number(w.rating_avg).toFixed(1)} rating` : "Not rated yet"}
+        </span>
+      </div>
+      <Button
+        variant="outline"
+        className="mt-auto h-11 w-full"
+        onClick={() => onOpen(w.id)}
+        aria-label={`Open workout: ${w.name}`}
+      >
+        Open workout <ArrowRight className="ml-2 h-4 w-4" />
+      </Button>
+    </article>
+  );
+}
 
-type FilterDef = { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void };
-
-function Panel({
+function RankingShell({
   title,
-  icon: Icon,
-  filters,
-  filterControl,
+  description,
   children,
+  control,
 }: {
   title: string;
-  icon: typeof Trophy;
-  filters: FilterDef[];
-  filterControl?: React.ReactNode;
-  children: React.ReactNode;
+  description: string;
+  children: ReactNode;
+  control: ReactNode;
 }) {
   return (
-    <section className="app-card !border-primary flex h-full flex-col overflow-hidden">
-      <header className="border-b border-coach-line bg-muted/40 p-4">
-        <h2 className="flex h-7 items-center gap-2 text-lg font-extrabold uppercase tracking-tight">
-          <Icon className={`h-5 w-5 text-primary mobile-accent-${title.includes("Member") ? 2 : title.includes("Ranking") ? 7 : title.includes("Talk") || title.includes("Comment") ? 1 : 0}`} />
-          {title}
-        </h2>
-        <div className="mt-3 rounded-2xl border border-primary/60 p-3 ">
-          {filterControl ?? <div className="grid grid-cols-1 gap-2">
-            {filters.map((f) => {
-              return (
-                <Select key={f.label} value={f.value} onValueChange={f.onChange}>
-                  <SelectTrigger className="h-10 w-full rounded-xl border-coach-line text-sm font-semibold ">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {f.options.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              );
-            })}
-          </div>}
-        </div>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+    <section className="app-card p-5 sm:p-6">
+      <SectionHeading title={title} description={description} />
+      <div className="mb-5 mt-4">{control}</div>
+      {children}
     </section>
   );
 }
-
-function Spinner() {
-  return (
-    <div className="grid h-full place-items-center">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
-    </div>
-  );
-}
-
-/** Reserved position for a rank that nobody has claimed yet. */
-function EmptySlot({ index, label }: { index: number; label: string }) {
-  return (
-    <li className="flex items-center gap-3 rounded-2xl border border-primary/60 p-2.5 ">
-      <span className="w-7 shrink-0 text-center text-sm opacity-60">{badgeFor(index)}</span>
-      <span className="h-8 w-8 shrink-0 rounded-full border border-dashed border-coach-line" />
-      <p className="min-w-0 flex-1 truncate text-[11px] font-semibold text-muted-foreground">
-        {label}
-      </p>
-    </li>
-  );
-}
-
-function fillSlots(count: number) {
-  return Array.from({ length: Math.max(0, SLOTS - count) }, (_, i) => count + i);
-}
-
-/* ---------------- panels ---------------- */
-
-function SharedWorkoutsPanel({
-  rows,
-  sort,
-  onSort,
-  onOpen,
-}: {
-  rows: CardData[] | null;
-  sort: WorkoutSortKey;
-  onSort: (s: WorkoutSortKey) => void;
-  onOpen: (id: string) => void;
-}) {
-  return (
-    <Panel
-      title="Shared workouts"
-      icon={Dumbbell}
-      filters={[
-        {
-          label: "sort",
-          value: sort,
-          options: WORKOUT_FILTERS.map((f) => ({ value: f.value, label: f.label })),
-          onChange: (v) => onSort(v as WorkoutSortKey),
-        },
-      ]}
-    >
-      {!rows ? (
-        <Spinner />
-      ) : (
-        <ul className="space-y-2">
-          {rows.slice(0, SLOTS).map((w) => (
-            <li
-              key={w.id}
-              className="rounded-2xl border border-primary/60 p-3 "
-            >
-              <button
-                type="button"
-                onClick={() => onOpen(w.id)}
-                className="flex w-full items-start gap-3 text-left"
-              >
-                <MemberAvatar name={w.creator_name} avatar={w.creator_avatar} size={8} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-extrabold">{w.name}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    <CreatorLink userId={w.creator_id} name={w.creator_name} /> · {w.category} · {w.duration_min} min ·{" "}
-                    {"★".repeat(normalizeStars(w.difficulty_stars) || 1)}
-                  </p>
-                  <p className="mt-1 text-[11px] font-semibold text-muted-foreground">
-                    ⭐ {w.rating_count ? Number(w.rating_avg).toFixed(1) : "—"} · 👍 {w.likes} · 💬{" "}
-                    {w.comments_count} · ✅ {w.completions}
-                  </p>
-                </div>
-              </button>
-            </li>
-          ))}
-          {fillSlots(rows.length).map((i) => (
-            <EmptySlot key={i} index={i} label="Free slot — share a workout to fill it" />
-          ))}
-        </ul>
-      )}
-    </Panel>
-  );
-}
-
 function MemberRankingPanel({
   rows,
+  error,
   sort,
   onSort,
 }: {
   rows: CommunityMember[] | null;
+  error: boolean;
   sort: MemberSortKey;
-  onSort: (s: MemberSortKey) => void;
+  onSort: (s: string) => void;
 }) {
-  const unit = MEMBER_FILTERS.find((f) => f.value === sort)?.unit ?? "";
+  const filter = MEMBER_FILTERS.find((f) => f.value === sort);
   const valueOf = (m: CommunityMember) =>
     sort === "score"
       ? m.score
@@ -597,71 +612,81 @@ function MemberRankingPanel({
         : sort === "workouts_completed"
           ? m.workouts_completed
           : m.workouts_shared;
-
   return (
-    <Panel
-      title="Member ranking"
-      icon={Trophy}
-      filters={[
-        {
-          label: "Sort",
-          value: sort,
-          onChange: (v) => onSort(v as MemberSortKey),
-          options: MEMBER_FILTERS.map((f) => ({ value: f.value, label: f.label })),
-        },
-      ]}
+    <RankingShell
+      title="Member leaderboard"
+      description="Celebrate training, consistency and sharing. Choose what you want to rank members by."
+      control={
+        <SortControl
+          label="Sort member leaderboard"
+          value={sort}
+          options={MEMBER_FILTERS}
+          onChange={onSort}
+        />
+      }
     >
-      {!rows ? (
+      {error ? (
+        <LoadError />
+      ) : !rows ? (
         <Spinner />
+      ) : !rows.length ? (
+        <p className="text-sm leading-6 text-muted-foreground">
+          No members on this leaderboard yet. Keep training and sharing to take your place.
+        </p>
       ) : (
-        <ol className="space-y-2">
-          {rows.slice(0, SLOTS).map((m, i) => (
+        <ol className="space-y-3">
+          {rows.map((m, i) => (
             <li
               key={m.user_id}
-              role="link"
-              tabIndex={0}
-              onClick={() => openCreator(m.user_id, m.display_name)}
-              onKeyDown={(e) => e.key === "Enter" && openCreator(m.user_id, m.display_name)}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl border border-primary/60 p-2.5 transition "
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 border-b border-border pb-4 last:border-0 last:pb-0"
             >
-              <span className="w-7 shrink-0 text-center text-sm font-black text-primary">
-                {badgeFor(i)}
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-muted text-sm font-bold text-primary">
+                {i + 1}
               </span>
-              <MemberAvatar name={m.display_name} avatar={m.avatar_url} size={8} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold"><CreatorLink userId={m.user_id} name={m.display_name} /></p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  <Flame className="mr-0.5 inline h-3 w-3" />
-                  {m.current_streak} day streak · {m.workouts_shared} shared
-                </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <MemberAvatar name={m.display_name} avatar={m.avatar_url} size={8} />
+                  <CreatorLink
+                    userId={m.user_id}
+                    name={m.display_name}
+                    className="min-w-0 break-words text-sm font-bold"
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <Flame className="h-3.5 w-3.5" />
+                    {m.current_streak} day streak
+                  </span>
+                  <span>{m.workouts_shared} shared</span>
+                  <span className="font-bold text-primary">
+                    {valueOf(m).toLocaleString()} {filter?.unit}
+                  </span>
+                </div>
               </div>
-              <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-black text-primary">
-                {valueOf(m).toLocaleString()}{" "}
-                <span className="text-[10px] font-semibold uppercase">{unit}</span>
-              </span>
             </li>
-          ))}
-          {fillSlots(rows.length).map((i) => (
-            <EmptySlot key={i} index={i} label="Waiting for someone to take this position" />
           ))}
         </ol>
       )}
-    </Panel>
+      <p className="mt-5 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
+        Complete workouts, stay consistent and share your sessions. Every contribution counts.
+      </p>
+    </RankingShell>
   );
 }
-
 function WorkoutRankingPanel({
   rows,
+  error,
   sort,
   onSort,
   onOpen,
 }: {
   rows: CardData[] | null;
+  error: boolean;
   sort: RankSortKey;
-  onSort: (s: RankSortKey) => void;
+  onSort: (s: string) => void;
   onOpen: (id: string) => void;
 }) {
-  const unit = RANK_FILTERS.find((f) => f.value === sort)?.unit ?? "";
+  const filter = RANK_FILTERS.find((f) => f.value === sort);
   const valueOf = (w: CardData) =>
     sort === "completed"
       ? w.completions
@@ -670,159 +695,276 @@ function WorkoutRankingPanel({
         : sort === "commented"
           ? w.comments_count
           : Number(Number(w.rating_avg ?? 0).toFixed(1));
-
   return (
-    <Panel
-      title="Workout ranking"
-      icon={Star}
-      filters={[
-        {
-          label: "Sort",
-          value: sort,
-          onChange: (v) => onSort(v as RankSortKey),
-          options: RANK_FILTERS.map((f) => ({ value: f.value, label: f.label })),
-        },
-      ]}
+    <RankingShell
+      title="Workout leaderboard"
+      description="Find community favourites, ranked by completions, likes, ratings or comments."
+      control={
+        <SortControl
+          label="Sort workout leaderboard"
+          value={sort}
+          options={RANK_FILTERS}
+          onChange={onSort}
+        />
+      }
     >
-      {!rows ? (
+      {error ? (
+        <LoadError />
+      ) : !rows ? (
         <Spinner />
+      ) : !rows.length ? (
+        <p className="text-sm leading-6 text-muted-foreground">
+          No workouts in this ranking yet. Try another ranking or explore shared workouts.
+        </p>
       ) : (
-        <ol className="space-y-2">
-          {rows.slice(0, SLOTS).map((w, i) => (
-            <li key={w.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(w.id)}
-                className="flex w-full items-center gap-3 rounded-2xl border border-primary/60 p-2.5 text-left transition "
-              >
-                <span className="w-7 shrink-0 text-center text-sm font-black text-primary">
-                  {badgeFor(i)}
+        <ol className="space-y-3">
+          {rows.map((w, i) => (
+            <li key={w.id} className="border-b border-border pb-4 last:border-0 last:pb-0">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-muted text-sm font-bold text-primary">
+                  {i + 1}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">{w.name}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">
-                    by <CreatorLink userId={w.creator_id} name={w.creator_name} /> · {w.category} · {w.duration_min} min
+                <div className="min-w-0">
+                  <h3 className="break-words text-sm font-bold">{w.name}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    By <CreatorLink userId={w.creator_id} name={w.creator_name} />
                   </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {w.category} · {w.duration_min} min
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <span className="text-xs font-bold text-primary">
+                      {valueOf(w).toLocaleString()} {filter?.unit}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Open ranked workout: ${w.name}`}
+                      onClick={() => onOpen(w.id)}
+                    >
+                      Open workout
+                    </Button>
+                  </div>
                 </div>
-                <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-black text-primary">
-                  {valueOf(w).toLocaleString()}{" "}
-                  <span className="text-[10px] font-semibold uppercase">{unit}</span>
-                </span>
-              </button>
+              </div>
             </li>
-          ))}
-          {fillSlots(rows.length).map((i) => (
-            <EmptySlot key={i} index={i} label="Waiting for a shared workout to take this position" />
           ))}
         </ol>
       )}
-    </Panel>
+    </RankingShell>
   );
 }
 
 function TalkPanel({
   comments,
+  error,
   sort,
   onSort,
   onOpen,
+  onDiscover,
 }: {
-  comments: (CommunityComment & { workout_name?: string | null })[] | null;
+  comments: FeedComment[] | null;
+  error: boolean;
   sort: TalkSortKey;
-  onSort: (s: TalkSortKey) => void;
+  onSort: (s: string) => void;
   onOpen: (id: string) => void;
+  onDiscover: () => void;
 }) {
-  const [selectedComment, setSelectedComment] = useState<
-    (CommunityComment & { workout_name?: string | null }) | null
-  >(null);
-
+  const [selectedComment, setSelectedComment] = useState<FeedComment | null>(null);
   return (
     <>
-    <Panel
-      title="Workout comments"
-      icon={MessageSquare}
-      filters={[
-        {
-          label: "Sort",
-          value: sort,
-          onChange: (v) => onSort(v as TalkSortKey),
-          options: TALK_FILTERS.map((f) => ({ value: f.value, label: f.label })),
-        },
-      ]}
-    >
-      {!comments ? (
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <SectionHeading
+          title="Community conversations"
+          description="Read members' feedback and join the conversation on a shared workout."
+        />
+        <SortControl
+          label="Sort conversations"
+          value={sort}
+          options={TALK_FILTERS}
+          onChange={onSort}
+        />
+      </div>
+      {error ? (
+        <LoadError />
+      ) : !comments ? (
         <Spinner />
+      ) : !comments.length ? (
+        <Invitation
+          icon={MessageSquare}
+          title="Start the conversation"
+          description="Tried a shared workout? Open it and leave a comment to encourage its creator."
+        >
+          <Button className="h-11" onClick={onDiscover}>
+            Discover workouts
+          </Button>
+        </Invitation>
       ) : (
-        <ul className="space-y-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {comments.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedComment(c)}
-                className="flex w-full gap-3 rounded-2xl border border-primary/60 p-3 text-left transition "
-              >
-                <MemberAvatar name={c.author_name} avatar={c.author_avatar} size={8} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold">
-                    <CreatorLink userId={c.user_id} name={c.author_name} />
-                    <span className="ml-1 font-normal text-muted-foreground">on</span>{" "}
-                    <span className="text-primary">{c.workout_name || "a shared workout"}</span>
+            <article key={c.id} className="app-card p-5">
+              <div className="flex items-center gap-3">
+                <MemberAvatar name={c.author_name} avatar={c.author_avatar} size={10} />
+                <div className="min-w-0 text-sm">
+                  <CreatorLink userId={c.user_id} name={c.author_name} className="font-bold" />
+                  <p className="mt-1 break-words text-xs text-muted-foreground">
+                    On {c.workout_name || "a shared workout"}
                   </p>
-                  <p className="mt-1 line-clamp-2 break-words text-sm">{c.body}</p>
                 </div>
-              </button>
-            </li>
+              </div>
+              <p className="my-4 break-words text-sm leading-6">{c.body}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedComment(c)}
+                  aria-label={`Read comment by ${c.author_name || "Smarty member"}`}
+                >
+                  Read comment
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onOpen(c.workout_id)}
+                  aria-label={`Join conversation on ${c.workout_name || "a shared workout"}`}
+                >
+                  Join conversation <ArrowRight className="ml-1 h-4 w-4" />
+                </Button>
+              </div>
+            </article>
           ))}
-          {fillSlots(comments.length).map((i) => (
-            <EmptySlot key={i} index={i} label="No comment here yet — open a shared workout to talk" />
-          ))}
-        </ul>
-      )}
-    </Panel>
-    <Dialog open={selectedComment !== null} onOpenChange={(open) => !open && setSelectedComment(null)}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-sm overflow-hidden rounded-3xl border border-coach-line bg-card p-0 shadow-soft">
-        <DialogHeader className="space-y-0 border-b border-coach-line bg-muted/40 p-4 text-left">
-          <DialogTitle className="flex items-center gap-2 pr-6 text-lg font-extrabold uppercase tracking-tight">
-            <MessageSquare className="h-5 w-5 text-primary" />
-            Comment
-          </DialogTitle>
-          <DialogDescription className="sr-only">Full comment on a shared workout</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 p-4">
-          <div className="flex items-center gap-3">
-            <MemberAvatar
-              name={selectedComment?.author_name ?? null}
-              avatar={selectedComment?.author_avatar ?? null}
-              size={10}
-            />
-            <p className="min-w-0 truncate text-sm font-bold">
-              <CreatorLink userId={selectedComment?.user_id} name={selectedComment?.author_name} />
-            </p>
-          </div>
-          <div className="rounded-2xl border border-coach-line p-3 ">
-            <p className="break-words text-sm leading-6">{selectedComment?.body}</p>
-          </div>
-          {selectedComment ? (
-            <Button
-              type="button"
-              className="w-full rounded-2xl font-bold"
-              onClick={() => {
-                const workoutId = selectedComment.workout_id;
-                setSelectedComment(null);
-                onOpen(workoutId);
-              }}
-            >
-              {selectedComment.workout_name || "Open shared workout"}
-            </Button>
-          ) : null}
         </div>
-      </DialogContent>
-    </Dialog>
+      )}
+      {comments?.length ? (
+        <Invitation
+          icon={MessageSquare}
+          title="Your experience could help someone"
+          description="Open a shared workout to leave feedback, ask a question or cheer on its creator."
+        >
+          <Button className="h-11" onClick={onDiscover}>
+            Explore shared workouts
+          </Button>
+        </Invitation>
+      ) : null}
+      <Dialog
+        open={selectedComment !== null}
+        onOpenChange={(open) => !open && setSelectedComment(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Workout comment</DialogTitle>
+            <DialogDescription>
+              {selectedComment?.workout_name || "Feedback on a shared workout"}
+            </DialogDescription>
+          </DialogHeader>
+          <CreatorLink
+            userId={selectedComment?.user_id}
+            name={selectedComment?.author_name}
+            className="font-bold"
+          />
+          <p className="break-words text-sm leading-6">{selectedComment?.body}</p>
+          <Button
+            onClick={() => {
+              if (!selectedComment) return;
+              const id = selectedComment.workout_id;
+              setSelectedComment(null);
+              onOpen(id);
+            }}
+          >
+            Open workout
+          </Button>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
 
-function openCreator(id: string, name: string | null) {
-  window.location.assign(
-    `/shared-workouts?creator=${encodeURIComponent(id)}&creatorName=${encodeURIComponent(name || "Smarty member")}`,
+function MyCommunity({
+  userId,
+  onOpen,
+  onLeaderboard,
+}: {
+  userId: string;
+  onOpen: (id: string) => void;
+  onLeaderboard: () => void;
+}) {
+  const mine = useQuery({
+    queryKey: ["community", "mine", userId],
+    queryFn: () => fetchCommunityWorkouts({ creatorId: userId, limit: PREVIEW_LIMIT }),
+    staleTime: 60_000,
+  });
+  const summary = useQuery({
+    queryKey: ["community", "my-summary", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("community_members_public")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle<CommunityMember>();
+      if (error) throw error;
+      return data;
+    },
+    staleTime: 60_000,
+  });
+  return (
+    <div className="space-y-6">
+      <SectionHeading
+        title="My Community"
+        description="Your shared workouts and contributions, all in one place."
+      />
+      {summary.isError ? (
+        <LoadError />
+      ) : summary.isPending ? (
+        <Spinner />
+      ) : (
+        <div className="app-card p-5 sm:p-6">
+          <div className="grid gap-4 sm:grid-cols-3">
+            {[
+              { label: "Workouts shared", value: summary.data?.workouts_shared ?? 0 },
+              { label: "Workouts completed", value: summary.data?.workouts_completed ?? 0 },
+              { label: "Community score", value: summary.data?.score ?? 0 },
+            ].map((s) => (
+              <div key={s.label}>
+                <p className="text-2xl font-bold text-primary">{s.value.toLocaleString()}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{s.label}</p>
+              </div>
+            ))}
+          </div>
+          <Button variant="outline" className="mt-5 h-11" onClick={onLeaderboard}>
+            See the leaderboard <Trophy className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
+      )}
+      <h3 className="text-xl font-bold">My shared workouts</h3>
+      {mine.isError ? (
+        <LoadError />
+      ) : !mine.data ? (
+        <Spinner />
+      ) : mine.data.length ? (
+        <>
+          <WorkoutGrid rows={mine.data} onOpen={onOpen} />
+          <Button asChild variant="outline" className="h-11">
+            <Link
+              to="/shared-workouts"
+              search={{
+                ...browseSearch,
+                creator: userId,
+                creatorName: summary.data?.display_name || "Smarty member",
+              }}
+            >
+              See all my shared workouts
+            </Link>
+          </Button>
+        </>
+      ) : (
+        <Invitation
+          icon={Dumbbell}
+          title="No shared workouts yet"
+          description="Create a workout, then use Share with community on that workout to inspire other members. Your private workouts stay private until you choose to share them."
+        >
+          <CreateLink />
+        </Invitation>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,9 @@
 # Roadmap
 
+## BLACKROLL-inspired Smarty Community
+- [x] Replace community carousels with shared Feed, Discover, Leaderboard and My Community tabs, clear actions and real content only.
+- [x] Browser checked all four tabs at 384px light/dark and 1280px desktop, reload persistence, category filtering, visitor membership dialog, empty invitations and signed-in own shared workouts/statistics. All 699 existing tests pass and preview build OK. No community records or ranking/access rules changed; installed-device view not separately tested, publish required.
+
 ## Mobile dark surface contrast
 - [x] Apply a shared near-black canvas and neutral gray cards/menus without changing light mode, desktop, layouts or feature colors.
 - [x] Browser checked Home, Pricing, Terms, Privacy, Blog/list/article, an exercise guide, Logbook, Account and a public workout preview at 384px. Light and 1280px desktop tokens unchanged; no page errors, preview build OK. Member workout player remains behind the owner's health waiver, not accepted; individual thousands of pages and installed-device behavior not exercised. Publish required.
