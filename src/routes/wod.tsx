@@ -82,17 +82,16 @@ function WodPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <PageHeader image={pageHeroImage} eyebrow="SMARTYGYM" title="Workout of the Day" />
+      <PageHeader image={pageHeroImage} eyebrow="SMARTYGYM" title="Workout of the Day" className="mb-3" />
 
-      <Card className="mb-8 border border-coach-line bg-gradient-to-br from-primary/5 via-background to-primary/5 shadow-primary">
-        <div className="px-4 pt-4 pb-2 sm:p-6">
-          <p className="mx-auto hidden max-w-3xl text-center text-base text-muted-foreground md:block">
+      <div className="mb-8 text-center">
+          <p className="mx-auto hidden max-w-3xl text-center text-base leading-6 text-muted-foreground md:block">
             Every training day <span className="font-semibold text-primary">SmartyGym</span> delivers TWO fresh, expertly designed workouts following a strategic periodization cycle — one with equipment and one without. On recovery days, we provide a single guided recovery session. Each day focuses on a different category and difficulty level. Our workouts follow a science-based periodization approach designed by{" "}
             <Link to="/haris-falas" className="font-semibold text-primary">Coach Haris Falas</Link>
             , ensuring that within each weekly cycle, you train all fitness parameters. Unlike random workouts you find on YouTube or Instagram, following{" "}
             <span className="font-semibold text-primary">SmartyGym</span>'s structured program means you can rest assured that your training is reliable, professionally organized, and designed to systematically improve all aspects of your fitness.
           </p>
-          <p className="mx-auto block max-w-3xl text-center text-sm leading-[1.5] text-muted-foreground md:hidden">
+          <p className="mx-auto block max-w-xl text-center text-sm leading-6 text-muted-foreground sm:text-base md:hidden">
             Your daily, expertly designed training plan by Coach{" "}
             <Link to="/haris-falas" className="font-semibold text-primary">Haris Falas</Link>
             . Train with equipment, without equipment, or follow a guided recovery session.
@@ -102,8 +101,7 @@ function WodPage() {
               <Link to="/about-workout-of-the-day">About Workout of the Day <ArrowRight /></Link>
             </Button>
           </div>
-        </div>
-      </Card>
+      </div>
 
       {failed ? (
         <p className="app-card p-6 text-center text-sm text-muted-foreground">Workout of the Day is unavailable right now. Please try again shortly.</p>

@@ -243,7 +243,6 @@ function CommunityPage() {
         icon={Users}
         title="Smarty Community"
         subtitle="Train together, share workouts and celebrate your progress."
-        mobileDescriptionCard={false}
         className="mb-6"
       />
       <Tabs value={tab} onValueChange={(value) => change("tab", value)}>

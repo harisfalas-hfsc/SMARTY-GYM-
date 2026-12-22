@@ -1,5 +1,9 @@
 # Roadmap
 
+## Consistent unboxed page introductions
+- [x] Match shared page descriptions to Smarty Community on mobile and desktop, including custom Workout of the Day and Contact introductions. Preserve content cards, photos and functionality.
+- [x] Checked 21 signed-in pages at 394px light/dark and 1280px desktop, both workout creator modes and three visitor pages. Introductions are unboxed, no settled horizontal overflow or page errors; screenshots inspected, all 699 tests pass and preview build OK. Existing photos/content cards preserved. Installed apps and every individual article/workout page not separately tested; publish required.
+
 ## BLACKROLL-inspired Smarty Community
 - [x] Replace community carousels with shared Feed, Discover, Leaderboard and My Community tabs, clear actions and real content only.
 - [x] Browser checked all four tabs at 384px light/dark and 1280px desktop, reload persistence, category filtering, visitor membership dialog, empty invitations and signed-in own shared workouts/statistics. All 699 existing tests pass and preview build OK. No community records or ranking/access rules changed; installed-device view not separately tested, publish required.

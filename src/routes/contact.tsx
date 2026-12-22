@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -109,26 +110,17 @@ function Contact() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      {/* Hero card */}
-      <Card className="border border-coach-line">
-        <CardContent className="p-6">
-          <div className="text-center space-y-3">
-            <Mail className="w-12 h-12 text-primary mobile-accent-0 mx-auto" />
-            <h1 className="text-2xl font-bold text-foreground">
-              Get in <span className="text-primary">Touch</span>
-            </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Questions, feedback, partnerships, or a bug? Drop us a message — we reply within{" "}
-              <strong className="text-primary">24 to 48 hours</strong>.
-            </p>
-            <div className="grid grid-cols-3 gap-3 pt-2">
-              <MiniInfo Icon={Clock} label="24–48h reply" tone={2} />
-              <MiniInfo Icon={MessageSquare} label="Real humans" tone={1} />
-              <MiniInfo Icon={ShieldCheck} label="Private" tone={3} />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <PageHeader
+        eyebrow="SmartyGym"
+        icon={Mail}
+        title={<>Get in <span className="text-primary">Touch</span></>}
+        subtitle={<>Questions, feedback, partnerships, or a bug? Drop us a message. We reply within <strong className="text-primary">24 to 48 hours</strong>.</>}
+      />
+      <div className="mb-8 grid grid-cols-3 gap-3">
+        <MiniInfo Icon={Clock} label="24–48h reply" tone={2} />
+        <MiniInfo Icon={MessageSquare} label="Real humans" tone={1} />
+        <MiniInfo Icon={ShieldCheck} label="Private" tone={3} />
+      </div>
 
       {sent ? (
         <Card className="border border-coach-line">
