@@ -1,0 +1,2 @@
+ALTER TABLE public.subscriptions ADD COLUMN IF NOT EXISTS amount_cents integer;
+COMMENT ON COLUMN public.subscriptions.amount_cents IS 'Price this member pays per billing period (or once, for Lifetime), in cents.';

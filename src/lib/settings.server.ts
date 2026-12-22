@@ -25,7 +25,7 @@ export const DEFAULT_WORKOUT_RULES: WorkoutRules = {
   wodEnabled: true,
   wodTwoVariants: true,
   extraCoachRules: "",
-  membershipPriceEur: 9.99,
+  membershipPriceEur: 6.99,
 };
 
 export type CycleOverride = {

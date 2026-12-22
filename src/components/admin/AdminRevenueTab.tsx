@@ -165,11 +165,12 @@ export function AdminRevenueTab({ onViewCancelled }: { onViewCancelled?: () => v
       ) : report ? (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Monthly recurring revenue" value={money(report.mrr)} help="Active and trialing subscriptions, normalised to a month. An Annual member counts as €5.83 a month." />
-            <Stat label="Paid in range" value={money(report.grossInRange)} help={`${report.paidInvoices} subscription payments + ${report.giftCount} Smarty Gifts between the selected dates.`} />
+            <Stat label="Monthly recurring revenue" value={money(report.mrr)} help="Active and trialing subscriptions, normalised to a month. An Annual member counts as one twelfth of their yearly price. Lifetime members are never counted here." />
+            <Stat label="Paid in range" value={money(report.grossInRange)} help={`${report.paidInvoices} subscription payments + ${report.lifetimeSales} Lifetime payments + ${report.giftCount} Smarty Gifts between the selected dates.`} />
             <Stat label="Active subscribers" value={String(report.activeCount)} help="Subscriptions currently billing normally." />
-            <Stat label="Monthly members" value={String(report.monthlyCount)} help="Active members paying €9.99 every month." />
-            <Stat label="Annual members" value={String(report.annualCount)} help="Active members paying €69.99 once a year." />
+            <Stat label="Monthly members" value={String(report.monthlyCount)} help="Active members paying every month, each at the price they joined with." />
+            <Stat label="Annual members" value={String(report.annualCount)} help="Active members paying once a year." />
+            <Stat label="Lifetime members" value={String(report.lifetimeCount)} help={`Members who paid once and never renew. ${money(report.lifetimeRevenue)} from ${report.lifetimeSales} Lifetime payments in the selected dates, included in Paid in range, never in monthly recurring revenue.`} />
             <Stat label="On trial" value={String(report.trialingCount)} help="Subscriptions inside a trial period." />
             <Stat label="Payment problems" value={String(report.pastDueCount)} help="Subscriptions past due or unpaid — the provider keeps retrying." />
             <Stat label="Cancelled" value={String(report.canceledCount)} help="Subscriptions that ended. Open members to see ended subscriptions and auto-renewal turned off." onClick={onViewCancelled} />
@@ -281,11 +282,11 @@ export function AdminRevenueTab({ onViewCancelled }: { onViewCancelled?: () => v
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"
                   >
                     <div className="min-w-0">
-                      <p className="break-words text-sm font-semibold">{p.kind === "gift" && p.buyerName ? `${p.buyerName} · ` : ""}{p.email}</p>
+                      <p className="break-words text-sm font-semibold">{p.kind && p.buyerName ? `${p.buyerName} · ` : ""}{p.email}</p>
                       {p.kind === "gift" && <p className="mt-1 break-words text-xs text-muted-foreground">Gift to {p.recipientName} · {p.recipientEmail}</p>}
                       <p className="text-xs text-muted-foreground">{formatDate(p.created_at)}</p>
                     </div>
-                    <div className="flex items-center gap-2">{p.kind === "gift" && <Badge className="gap-1"><Gift className="h-3 w-3" />Gift</Badge>}{p.status === "refunded" && <Badge variant="outline">Refunded</Badge>}<span className="text-sm font-semibold">{money(p.amount)}</span></div>
+                    <div className="flex items-center gap-2">{p.kind === "gift" && <Badge className="gap-1"><Gift className="h-3 w-3" />Gift</Badge>}{p.kind === "lifetime" && <Badge>Lifetime</Badge>}{p.status === "refunded" && <Badge variant="outline">Refunded</Badge>}<span className="text-sm font-semibold">{money(p.amount)}</span></div>
                   </div>
                 ))}
               </div>

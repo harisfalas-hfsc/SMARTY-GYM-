@@ -133,7 +133,9 @@ describe("SEO validation", () => {
   });
 
   it("states paid and free access without inventing AI authorship or recommendations", () => {
-    expect(aiText(false)).toContain("EUR 9.99 per month");
+    expect(aiText(false)).toContain("EUR 6.99 per month");
+    expect(aiText(false)).toContain("EUR 49.99 per year");
+    expect(aiText(false)).toContain("EUR 119.99 once for Lifetime");
     expect(aiText(true)).toContain("currently have free access");
     expect(aiText(false)).not.toMatch(
       /we recommend|best in the world|every workout is AI-generated/i,

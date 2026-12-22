@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
 import { MembershipCheckoutDialog } from "@/components/MembershipCheckoutDialog";
 import { BrandText } from "@/components/BrandText";
+import { MEMBERSHIP_PLANS, annualMonthlyEquivalentCents } from "@/lib/membership-plans";
 
 /**
  * Shown when a signed-in athlete without an active membership tries to use a
@@ -42,8 +43,9 @@ export function MembershipRequiredDialog({
         <p className="text-sm text-muted-foreground"><BrandText text={description} /></p>
 
         <div className="rounded-2xl border border-coach-line bg-primary/5 p-4 text-center">
-          <p className="text-sm font-extrabold text-foreground">€9.99 / month or €69.99 / year</p>
-          <p className="text-xs text-muted-foreground">Annual works out at €5.83 a month. Cancel anytime.</p>
+          <p className="text-sm font-extrabold text-foreground">{MEMBERSHIP_PLANS.monthly.price} / month or {MEMBERSHIP_PLANS.annual.price} / year</p>
+          <p className="text-xs text-muted-foreground">Annual works out at €{(annualMonthlyEquivalentCents() / 100).toFixed(2)} a month. Cancel anytime.</p>
+          <p className="mt-1 text-xs font-semibold text-foreground">Or {MEMBERSHIP_PLANS.lifetime.price} once for Lifetime.</p>
         </div>
 
         <div className="grid gap-3 pt-1">

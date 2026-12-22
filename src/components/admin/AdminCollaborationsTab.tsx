@@ -270,7 +270,7 @@ function InvitationsPanel({ contacts, partners }: { contacts: ContactRow[]; part
 function agreementText(name: string) {
   return `SmartyGym Partnership Agreement — between Haris Falas (SmartyGym) and ${name}
 
-1. Share: 50% of net subscription revenue from every member who joins through the partner's personal link. Monthly membership: €9.99 less 19% VAT = €8.40 net, €4.20 per member per paid month. Annual membership: €69.99 less 19% VAT = €58.82 net, €29.41 per member per paid year.
+1. Share: 50% of net subscription revenue from every member who joins through the partner's personal link. Monthly membership: €6.99 less 19% VAT = €5.87 net, €2.94 per member per paid month. Annual membership: €49.99 less 19% VAT = €42.01 net, €21.00 per member per paid year. Lifetime membership: €119.99 less 19% VAT = €100.83 net, €50.42 once per member.
 2. Lifetime: the share continues on every renewal for as long as the member stays subscribed and this partnership remains active.
 3. Reporting: the partner has a private dashboard with clicks, sign-ups, active members, renewals and payouts.
 4. Payment: monthly, by bank transfer, PayPal or Revolut, with a payout statement. Refunded or failed payments earn no share.

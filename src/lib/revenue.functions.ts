@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type Stripe from "stripe";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
+import { MEMBERSHIP_PLANS } from "@/lib/membership-plans";
 
 async function assertAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -43,7 +44,7 @@ export type RevenuePayment = {
   created_at: string;
   status: string;
   url: string | null;
-  kind?: "gift";
+  kind?: "gift" | "lifetime";
   buyerName?: string;
   recipientName?: string;
   recipientEmail?: string;
@@ -59,6 +60,11 @@ export type RevenueReport = {
   activeCount: number;
   monthlyCount: number;
   annualCount: number;
+  /** Members who paid once for Lifetime (active, never renewing). */
+  lifetimeCount: number;
+  /** One-time Lifetime payments in the selected dates. */
+  lifetimeSales: number;
+  lifetimeRevenue: number;
   trialingCount: number;
   pastDueCount: number;
   canceledCount: number;
@@ -313,6 +319,37 @@ export const adminGetRevenue = createServerFn({ method: "POST" })
           status: gift.status, url: null, kind: "gift", buyerName: gift.sender_name, recipientName: gift.recipient_name, recipientEmail: gift.recipient_email });
       }
 
+      // One-time Lifetime payments are saved by the payments webhook, not as invoices.
+      const { data: lifetimeRows, error: lifetimeError } = await supabaseAdmin.from("subscriptions")
+        .select("id,user_id,status,amount_cents,current_period_start")
+        .eq("provider", "stripe").eq("environment", data.environment).eq("price_id", MEMBERSHIP_PLANS.lifetime.priceId);
+      if (lifetimeError) throw new Error(lifetimeError.message);
+      const lifetimeIds = (lifetimeRows ?? []).map((r) => r.user_id);
+      const { data: lifetimeProfiles } = lifetimeIds.length
+        ? await supabaseAdmin.from("profiles").select("id,email,display_name").in("id", lifetimeIds)
+        : { data: [] as Array<{ id: string; email: string | null; display_name: string | null }> };
+      const lifetimeCount = (lifetimeRows ?? []).filter((r) => r.status === "active").length;
+      let lifetimeSales = 0;
+      let lifetimeRevenue = 0;
+      for (const row of lifetimeRows ?? []) {
+        const paidAt = row.current_period_start;
+        if (!paidAt || paidAt < from.toISOString() || paidAt > to.toISOString()) continue;
+        const amount = (row.amount_cents ?? MEMBERSHIP_PLANS.lifetime.cents) / 100;
+        const refunded = row.status !== "active";
+        const who = (lifetimeProfiles ?? []).find((p) => p.id === row.user_id);
+        if (refunded) refundedAmount += amount;
+        else {
+          lifetimeSales++;
+          lifetimeRevenue += amount;
+          grossInRange += amount;
+          const { key, label } = bucketKey(new Date(paidAt), granularity);
+          const bucket = bucketMap.get(key) ?? { key, label, amount: 0, invoices: 0 };
+          bucket.amount += amount; bucket.invoices += 1; bucketMap.set(key, bucket);
+        }
+        recentPayments.push({ id: row.id, email: who?.email ?? "", amount, currency: "eur", created_at: paidAt,
+          status: refunded ? "refunded" : "paid", url: null, kind: "lifetime", ...(who?.display_name ? { buyerName: who.display_name } : {}) });
+      }
+
       const buckets = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
       recentPayments.sort((a, b) => b.created_at.localeCompare(a.created_at));
       failures.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -329,6 +366,9 @@ export const adminGetRevenue = createServerFn({ method: "POST" })
           activeCount,
           monthlyCount,
           annualCount,
+          lifetimeCount,
+          lifetimeSales,
+          lifetimeRevenue,
           trialingCount,
           pastDueCount,
           canceledCount,

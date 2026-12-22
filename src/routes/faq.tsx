@@ -14,7 +14,7 @@ import { getSmartyWorkoutCounts } from "@/lib/smarty-workouts.functions";
 const URL = "https://smartygym.com/faq";
 const TITLE = "SmartyGym FAQ — Smarty Coach, workouts & training";
 const DESCRIPTION =
-  "SmartyGym answers: Workout of the Day, Smarty Workouts, Smarty Ritual, Create Your Own Workout, Smarty Coach, training load, readiness, check-ins, progress and membership from €9.99/month or €69.99/year.";
+  "SmartyGym answers: Workout of the Day, Smarty Workouts, Smarty Ritual, Create Your Own Workout, Smarty Coach, training load, readiness, check-ins, progress and membership from €6.99/month, €49.99/year or €119.99 Lifetime.";
 
 const itemsWithWorkoutCount = (workoutCount: number): { q: string; a: string }[] => [
   {
@@ -35,7 +35,7 @@ const itemsWithWorkoutCount = (workoutCount: number): { q: string; a: string }[]
   },
   {
     q: "What does it cost?",
-    a: "Two memberships with the same full access: €9.99 per month, or €69.99 per year, which works out at €5.83 a month and saves 42%. No contract, cancel anytime.",
+    a: "Three memberships with the same full access: €6.99 per month, €49.99 per year, which works out at €4.17 a month and saves 40%, or €119.99 once for Lifetime, with everything included forever and all future updates. No contract. Monthly and Annual can be cancelled anytime, and Lifetime never renews.",
   },
   {
     q: "What's included in the subscription?",

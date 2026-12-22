@@ -33,7 +33,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
       }>).filter(
         (s) =>
           s.provider === "stripe" &&
-          s.provider_subscription_id &&
+          s.provider_subscription_id?.startsWith("sub_") &&
           !["canceled", "incomplete_expired"].includes(s.status ?? ""),
       );
       if (live.length) {

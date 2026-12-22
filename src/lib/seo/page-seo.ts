@@ -265,16 +265,17 @@ const BASE_PAGE_SEO: PageSeo[] = [
   {
     path: "/pricing",
     name: "Pricing",
-    title: "Pricing: SmartyGym €9.99/month or €69.99/year",
+    title: "Pricing: SmartyGym €6.99/month, €49.99/year or €119.99 Lifetime",
     description:
-      "Membership at €9.99 per month or €69.99 per year for more than 600 Smarty Workouts, Workout of the Day, Create Your Own Workout, your personal Smarty Coach, Smarty Rituals and Check-ins, the full exercise library, Logbook and progress, Smarty Tools and blog articles.",
+      "Membership at €6.99 per month, €49.99 per year or €119.99 once for Lifetime access. More than 600 Smarty Workouts, Workout of the Day, Create Your Own Workout, your personal Smarty Coach, Smarty Rituals and Check-ins, the full exercise library, Logbook and progress, Smarty Tools and blog articles.",
     keyphrase: "smartygym pricing",
     keywords: [
       "fitness subscription",
       "monthly membership",
-      "9.99 per month",
+      "6.99 per month",
       "annual membership",
-      "69.99 per year",
+      "49.99 per year",
+      "lifetime membership",
       "cancel anytime",
       "workout app price",
     ],

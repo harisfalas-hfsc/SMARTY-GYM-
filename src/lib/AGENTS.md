@@ -7,6 +7,7 @@
 
 - Exercise guide titles/descriptions/intent phrases come only from src/lib/seo/exercise-meta.ts — why: all 1,300+ guide pages share one tested search formula.
 
-- Membership plans (price IDs, amounts, labels, plan-from-price) live only in src/lib/membership-plans.ts; checkout, notices, partner shares and admin badges read it — why: both billing periods stay consistent everywhere.
+- Membership plans (price IDs, amounts, labels, plan-from-price) live only in src/lib/membership-plans.ts; checkout, notices, partner shares and admin badges read it, and each subscription row stores the amount its member pays (amount_cents) — why: all plans stay consistent everywhere and members on an earlier price keep seeing their own.
+- Lifetime is a one-time payment saved as the member's stripe subscription row (price membership_lifetime, no period end) by lifetime-membership.server.ts from the payments webhook, which also stops that member's renewing SmartyGym subscriptions — why: every existing access check and paid-member rule covers it with no second access path.
 
 - Blog article author/brand attribution (titles, descriptions, key phrases, author schema, AI guide lines, profile hasPart) comes only from src/lib/seo/blog-author.ts — why: every article names Haris Falas and SmartyGym the same way everywhere.

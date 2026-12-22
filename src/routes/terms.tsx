@@ -105,9 +105,9 @@ function Terms() {
           <h2>5. Membership &amp; Pricing</h2>
           <ul>
             <li>
-              SmartyGym offers two paid memberships with identical access: Monthly at{" "}
-              <strong>€9.99 per month</strong> and Annual at <strong>€69.99 per year</strong>.
-              Either one gives you access to up to 2 generated workouts per day, the full exercise
+              SmartyGym offers three paid memberships with identical access: Monthly at{" "}
+              <strong>€6.99 per month</strong>, Annual at <strong>€49.99 per year</strong> and
+              Lifetime at <strong>€119.99, paid once</strong>. Each one gives you access to up to 2 generated workouts per day, the full exercise
               library, our training tools, and your workout logbook.
             </li>
             <li>
@@ -115,6 +115,17 @@ function Terms() {
               membership, every year on the Annual membership. You can cancel at any
               time from your account settings; access continues until the end of the current billing
               period.
+            </li>
+            <li>
+              The Lifetime membership is a single payment with no renewals. It includes everything
+              in SmartyGym, together with all future workouts, features and updates, for as long
+              as the SmartyGym service is operated. It is personal to your account and cannot be
+              transferred or shared. If you buy Lifetime while a Monthly or Annual membership is
+              running, that membership stops and is not charged again.
+            </li>
+            <li>
+              Members who joined at an earlier price keep that price for as long as their
+              membership continues without interruption.
             </li>
             <li>Prices may change with prior notice. Continued use after a price change constitutes acceptance of the new price.</li>
           </ul>
@@ -180,7 +191,7 @@ function Terms() {
         <li><strong>Hosting &amp; infrastructure providers:</strong> Host the database, authentication{freeAccessMode ? "" : ", and payment processing"}.</li>
         <li><strong>Workout service provider(s):</strong> Used to create your personalized workouts.</li>
         {freeAccessMode ? null : (
-          <li><strong>Payment processor:</strong> Used to securely process your membership payments (monthly or annual).</li>
+          <li><strong>Payment processor:</strong> Used to securely process your membership payments (monthly, annual or one-time Lifetime).</li>
         )}
       </ul>
 

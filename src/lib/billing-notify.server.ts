@@ -47,11 +47,11 @@ export async function runRenewalReminders(db: DB): Promise<number> {
   const horizon = new Date(now + 3 * DAY_MS + 60 * 60 * 1000).toISOString();
 
   // Read every matching member, 1,000 at a time — no upper cap.
-  const rows: Array<{ user_id: string; current_period_end: string; price_id: string | null }> = [];
+  const rows: Array<{ user_id: string; current_period_end: string; price_id: string | null; amount_cents: number | null }> = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db
       .from("subscriptions")
-      .select("user_id,current_period_end,status,cancel_at_period_end,price_id")
+      .select("user_id,current_period_end,status,cancel_at_period_end,price_id,amount_cents")
       .in("status", ["active", "trialing"])
       .eq("cancel_at_period_end", false)
       .not("current_period_end", "is", null)
@@ -60,7 +60,7 @@ export async function runRenewalReminders(db: DB): Promise<number> {
       .order("user_id")
       .range(from, from + 999);
     if (error) throw new Error(error.message);
-    const page = (data ?? []) as Array<{ user_id: string; current_period_end: string; price_id: string | null }>;
+    const page = (data ?? []) as Array<{ user_id: string; current_period_end: string; price_id: string | null; amount_cents: number | null }>;
     rows.push(...page);
     if (page.length < 1000) break;
   }
@@ -71,7 +71,7 @@ export async function runRenewalReminders(db: DB): Promise<number> {
     if (Number.isNaN(end)) continue;
     const msLeft = end - now;
     const when = formatDate(row.current_period_end);
-    const membership = planNotice(planOfPriceId(row.price_id) ?? "monthly");
+    const membership = planNotice(planOfPriceId(row.price_id) ?? "monthly", row.amount_cents);
 
     if (msLeft <= DAY_MS) {
       const created = await notifyOnce(db, {

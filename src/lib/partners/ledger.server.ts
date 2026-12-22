@@ -36,3 +36,25 @@ export async function recordPartnerCommission(db: any, invoice: any, env: "sandb
   );
   if (error) throw new Error(`Partner commission failed: ${error.message}`);
 }
+
+/** Records the partner share of one Lifetime payment. Idempotent per payment. */
+export async function recordLifetimeCommission(
+  db: any,
+  input: { userId: string; paymentId: string; amountCents: number; currency: string; env: "sandbox" | "live" },
+) {
+  if (input.amountCents <= 0) return;
+  const { data: ref } = await db.from("partner_referrals").select("partner_id").eq("user_id", input.userId).maybeSingle();
+  if (!ref) return;
+  const { data: partner } = await db.from("partners").select("id,share_rate,vat_rate").eq("id", ref.partner_id).maybeSingle();
+  if (!partner) return;
+  const { netCents, commissionCents } = partnerCommission(input.amountCents, Number(partner.share_rate), Number(partner.vat_rate));
+  const { error } = await db.from("partner_commissions").upsert(
+    {
+      partner_id: partner.id, user_id: input.userId, invoice_id: input.paymentId, subscription_id: null,
+      kind: "new", gross_cents: input.amountCents, net_cents: netCents, commission_cents: commissionCents,
+      currency: input.currency, environment: input.env, paid_at: new Date().toISOString(),
+    },
+    { onConflict: "invoice_id,environment", ignoreDuplicates: true },
+  );
+  if (error) throw new Error(`Partner commission failed: ${error.message}`);
+}

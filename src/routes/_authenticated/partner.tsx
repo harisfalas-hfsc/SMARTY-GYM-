@@ -46,7 +46,9 @@ function PartnerPage() {
   const thisMonth = commissions.filter((c) => Date.parse(c.paid_at) >= monthStart.getTime());
   const shares = partnerPlanShares(p.share_rate, p.vat_rate);
   const activeAnnual = d.activeAnnual ?? 0;
-  const monthlyShare = (activeCount - activeAnnual) * shares.monthly.commissionCents + Math.round((activeAnnual * shares.annual.commissionCents) / 12);
+  // Lifetime members pay once, so they add nothing to the recurring share.
+  const activeLifetime = d.activeLifetime ?? 0;
+  const monthlyShare = Math.max(0, activeCount - activeAnnual - activeLifetime) * shares.monthly.commissionCents + Math.round((activeAnnual * shares.annual.commissionCents) / 12);
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 px-4 pb-24 pt-4">
@@ -68,7 +70,7 @@ function PartnerPage() {
         <Card label="Earned this month" value={euros(thisMonth.reduce((s, c) => s + c.commission_cents, 0))} />
         <Card label="Balance due" value={euros(earned - paid)} />
       </div>
-      <p className="text-xs text-muted-foreground">You receive {Math.round(p.share_rate * 100)}% of net revenue (price less {Math.round(p.vat_rate * 100)}% VAT): {euros(shares.monthly.commissionCents)} for every paid month of a Monthly member and {euros(shares.annual.commissionCents)} for every paid year of an Annual member, renewals included. Monthly recurring share spreads each Annual member over twelve months.</p>
+      <p className="text-xs text-muted-foreground">You receive {Math.round(p.share_rate * 100)}% of net revenue (price less {Math.round(p.vat_rate * 100)}% VAT): {euros(shares.monthly.commissionCents)} for every paid month of a Monthly member and {euros(shares.annual.commissionCents)} for every paid year of an Annual member, renewals included, and {euros(shares.lifetime.commissionCents)} once for every Lifetime member. Monthly recurring share spreads each Annual member over twelve months.</p>
       <section className="rounded-2xl border border-coach-line bg-card p-4">
         <h2 className="font-bold">Activity</h2>
         <div className="mt-2 max-h-72 overflow-y-auto text-sm">

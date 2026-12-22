@@ -257,7 +257,7 @@ export function AdminUsersTab({ initialFilter = "all", initialMemberId }: { init
                   )}
                   {u.membership === "subscriber" && (
                     <Badge className="gap-1">
-                      <CreditCard className="h-3 w-3" /> Subscriber{u.membership_plan === "annual" ? " · Annual €69.99" : u.membership_plan === "monthly" ? " · Monthly €9.99" : ""}
+                      <CreditCard className="h-3 w-3" /> {u.membership_plan === "lifetime" ? "Lifetime" : "Subscriber"}{u.membership_plan === "annual" ? " · Annual" : u.membership_plan === "monthly" ? " · Monthly" : ""}{u.membership_price ? ` ${u.membership_price}` : ""}
                     </Badge>
                   )}
                   {u.membership === "complimentary" && (

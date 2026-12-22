@@ -1,5 +1,9 @@
 # Roadmap
 
+## New prices and Lifetime membership
+- [x] Monthly €6.99, Annual €49.99, Lifetime €119.99 once: checkout, access, pricing page three-way selector (phone-friendly), every page and text that mentions prices, partner shares, admin views. Current members keep their €9.99 (confirmed by Haris).
+- [x] 702 tests pass, build OK. Pricing page checked at 360, 394 and 1280 wide (all three choices, no overflow). Real test-card Lifetime purchase by a temporary test member reached the confirmation page; the updated payment handler (replayed locally, the hosted test endpoint still ran the previous version) saved Lifetime with no end date, the account page showed it without a cancel button and a second purchase was refused. Not exercised: Lifetime bought by a member with a running subscription (renewal stop), refund, partner share on Lifetime, live payments. Publish required for live prices.
+
 ## Consistent unboxed page introductions
 - [x] Match shared page descriptions to Smarty Community on mobile and desktop, including custom Workout of the Day and Contact introductions. Preserve content cards, photos and functionality.
 - [x] Checked 21 signed-in pages at 394px light/dark and 1280px desktop, both workout creator modes and three visitor pages. Introductions are unboxed, no settled horizontal overflow or page errors; screenshots inspected, all 699 tests pass and preview build OK. Existing photos/content cards preserved. Installed apps and every individual article/workout page not separately tested; publish required.

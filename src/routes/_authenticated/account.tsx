@@ -26,6 +26,7 @@ import {
   type MyMembership,
 } from "@/utils/payments.functions";
 import { getStripeEnvironment, paymentsConfigured } from "@/lib/stripe";
+import { MEMBERSHIP_PLANS, MEMBERSHIP_PRICE_SUMMARY as PRICE_SUMMARY, planPriceLabel } from "@/lib/membership-plans";
 import { formatDateLong } from "@/lib/date-format";
 import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
 import { MembershipCheckoutDialog } from "@/components/MembershipCheckoutDialog";
@@ -216,11 +217,9 @@ function Account() {
             <div>
               <p className="font-bold">Subscription</p>
               <p className="text-sm text-muted-foreground">
-                {membership?.plan === "annual"
-                  ? "SmartyGym Annual · €69.99 / year"
-                  : membership?.plan === "monthly"
-                    ? "SmartyGym Monthly · €9.99 / month"
-                    : "SmartyGym · €9.99 / month or €69.99 / year"}
+                {membership?.plan
+                  ? `SmartyGym ${MEMBERSHIP_PLANS[membership.plan].name} · ${planPriceLabel(membership.plan, membership.amountCents)}`
+                  : PRICE_SUMMARY}
               </p>
             </div>
           </div>
@@ -239,7 +238,9 @@ function Account() {
                 ? membership?.provider === "admin_grant"
                   ? `Complimentary access from SMARTYGYM${renewLabel ? ` — active until ${renewLabel}` : ""}. No payment and no automatic renewal.`
                   : membership?.provider === "smarty_gift"
-                  ? `Your Smarty Gift Premium lasts${renewLabel ? ` until ${renewLabel}` : " for 30 days"}. No automatic renewal. Afterwards, continue for €9.99/month or €69.99/year if you choose.`
+                  ? `Your Smarty Gift Premium lasts${renewLabel ? ` until ${renewLabel}` : " for 30 days"}. No automatic renewal. Afterwards, continue for ${PRICE_SUMMARY} if you choose.`
+                  : membership?.plan === "lifetime"
+                  ? "Lifetime member. Everything is yours forever, with every future workout and update. Nothing more to pay."
                   : membership?.cancelAtPeriodEnd
                   ? `Your membership is active but set to end${renewLabel ? ` on ${renewLabel}` : ""}. You keep full access until then.`
                   : `Your membership renews automatically every ${membership?.plan === "annual" ? "year" : "month"}${renewLabel ? `, next payment on ${renewLabel}` : ""}. Cancel anytime.`
@@ -304,6 +305,8 @@ function Account() {
                   ? "Administrator account — nothing to pay or manage."
                   : premium && membership?.provider === "admin_grant"
                   ? `Complimentary member — active until ${renewLabel ?? "—"}. No card on file.`
+                  : premium && membership?.plan === "lifetime"
+                  ? "Lifetime member. Paid once, no renewals and nothing to manage."
                   : membership?.status === "past_due" || membership?.status === "unpaid"
                   ? "A payment did not go through. Update your card or pay the open invoice to keep your membership."
                   : membership?.cancelAtPeriodEnd && membership?.currentPeriodEnd
@@ -312,7 +315,7 @@ function Account() {
                       ? membership?.currentPeriodEnd
                         ? `Active — renews on ${new Date(membership.currentPeriodEnd).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`
                         : "Your membership is active."
-                      : "€9.99 per month or €69.99 per year. Cancel any time."}
+                      : `${PRICE_SUMMARY}.`}
               </p>
             </div>
           </div>

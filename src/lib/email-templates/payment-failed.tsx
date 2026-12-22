@@ -59,7 +59,7 @@ export const template = {
   displayName: 'Payment failed (member)',
   previewData: {
     name: 'Alex',
-    amount: '€9.99',
+    amount: '€6.99',
     attempt: 1,
     nextAttempt: '10 September 2026',
     manageUrl: 'https://smartygym.com/account',

@@ -11,7 +11,7 @@ import {
 
 /**
  * Inline membership checkout — never rendered while Free Access Mode is ON.
- * Without a `plan` the member first chooses Monthly or Annual.
+ * Without a `plan` the member first chooses Monthly, Annual or Lifetime.
  */
 export function MembershipCheckoutDialog({
   open,
@@ -39,9 +39,9 @@ export function MembershipCheckoutDialog({
         {open && !active && (
           <div className="grid gap-3">
             <p className="text-sm text-muted-foreground">
-              Both memberships include everything. Cancel anytime.
+              Every membership includes everything. Monthly and Annual can be cancelled anytime.
             </p>
-            {(["annual", "monthly"] as const).map((key) => {
+            {(["annual", "monthly", "lifetime"] as const).map((key) => {
               const p = MEMBERSHIP_PLANS[key];
               return (
                 <button
@@ -57,18 +57,24 @@ export function MembershipCheckoutDialog({
                         <span className="ml-2 rounded-full border border-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
                           Save {annualSavingPercent()}%
                         </span>
+                      ) : key === "lifetime" ? (
+                        <span className="ml-2 rounded-full border border-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary">
+                          Pay once
+                        </span>
                       ) : null}
                     </span>
                     <span className="mt-1 block text-xs text-muted-foreground">
                       {key === "annual"
                         ? `Just ${perMonth} a month, billed once a year.`
-                        : "Billed every month."}
+                        : key === "lifetime"
+                          ? "One payment. Everything forever, with all future updates."
+                          : "Billed every month."}
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-base font-extrabold text-foreground">
                     {p.price}
                     <span className="block text-[11px] font-normal text-muted-foreground">
-                      per {p.period}
+                      {key === "lifetime" ? "one-time" : `per ${p.period}`}
                     </span>
                   </span>
                 </button>

@@ -32,6 +32,8 @@ async function upsertSubscription(subscription: any, env: StripeEnv, eventCreate
     current_period_start: iso(item?.current_period_start ?? subscription.current_period_start),
     current_period_end: iso(item?.current_period_end ?? subscription.current_period_end),
     cancel_at_period_end: Boolean(subscription.cancel_at_period_end),
+    // What this member pays per period; members who joined at an earlier price keep theirs.
+    ...(typeof item?.price?.unit_amount === "number" && { amount_cents: item.price.unit_amount }),
     environment: env,
     // Stored as unix seconds (bigint column).
     last_event_at: typeof eventCreated === "number" ? eventCreated : null,
@@ -63,6 +65,11 @@ async function upsertSubscription(subscription: any, env: StripeEnv, eventCreate
     const { data: owner, error: ownerError } = await supabase.from("profiles").select("id").eq("id", userId).maybeSingle();
     if (ownerError) throw new Error(ownerError.message);
     if (!owner) return;
+    // A Lifetime member is never moved back onto a renewing membership by a late event.
+    const { data: held, error: heldError } = await supabase.from("subscriptions")
+      .select("price_id,status").eq("user_id", userId).eq("provider", "stripe").maybeSingle();
+    if (heldError) throw new Error(heldError.message);
+    if (held?.status === "active" && planOfPriceId(held.price_id) === "lifetime") return;
     // A member has one Stripe row; replace an older one (e.g. after a cancelled plan).
     const { error: insertError } = await supabase
       .from("subscriptions")
@@ -87,7 +94,7 @@ async function upsertSubscription(subscription: any, env: StripeEnv, eventCreate
       await notifyAdmins({
         kind: "Payment",
         title: env === "live" ? "New Premium member" : "New Premium member (test payment)",
-        details: `${prof?.display_name ? prof.display_name + " — " : ""}${prof?.email ?? savedUserId} started a ${planNotice(planOfPriceId(priceIdOf(subscription.items?.data?.[0])) ?? "monthly")}.`,
+        details: `${prof?.display_name ? prof.display_name + ", " : ""}${prof?.email ?? savedUserId} started a ${planNotice(planOfPriceId(priceIdOf(subscription.items?.data?.[0])) ?? "monthly", subscription.items?.data?.[0]?.price?.unit_amount)}.`,
         link: "https://smartygym.com/admin",
         dedupeKey: `new-premium-${subscription.id}`,
       });
@@ -173,6 +180,8 @@ async function applyEvent(
     case "checkout.session.async_payment_succeeded": {
       const { fulfillGift } = await import("@/lib/gifts/service.server");
       await fulfillGift(await db(), event.data.object, env);
+      const { fulfillLifetimeMembership } = await import("@/lib/lifetime-membership.server");
+      await fulfillLifetimeMembership(await db(), event.data.object, env, event.created);
       break;
     }
     case "checkout.session.expired": {
@@ -196,6 +205,8 @@ async function applyEvent(
       if (charge.refunded && typeof charge.payment_intent === "string") {
         const { error } = await (await db()).from("smarty_gifts").update({ status: "refunded", reminders_stopped: true, next_reminder_at: null, premium_ends_at: new Date().toISOString() }).eq("payment_intent_id", charge.payment_intent).eq("environment", env).in("status", ["paid", "claimed"]);
         if (error) throw new Error(error.message);
+        const { refundLifetimeMembership } = await import("@/lib/lifetime-membership.server");
+        await refundLifetimeMembership(await db(), charge.payment_intent, env);
       }
       break;
     }

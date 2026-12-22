@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Category } from "@/lib/workout/spec";
 import type { WorkoutRules } from "@/lib/settings.server";
-import { planOfPriceId } from "@/lib/membership-plans";
+import { planOfPriceId, planPriceLabel } from "@/lib/membership-plans";
 
 async function assertAdmin(ctx: { supabase: any; userId: string; claims: any }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -33,7 +33,9 @@ export type AdminUserRow = {
   membership_status: string | null;
   membership_provider: string | null;
   /** Monthly or Annual for a paying subscriber; null otherwise. */
-  membership_plan: "monthly" | "annual" | null;
+  membership_plan: "monthly" | "annual" | "lifetime" | null;
+  /** "€9.99/month" style price this subscriber actually pays. */
+  membership_price: string | null;
   membership_until: string | null;
   gift_sender: string | null;
   cancellation_status: "ended" | "renewal-off" | null;
@@ -82,7 +84,7 @@ export const adminListUsers = createServerFn({ method: "POST" })
           supabaseAdmin.from("workouts").select("user_id").in("user_id", filterIds).limit(20000),
           supabaseAdmin
             .from("subscriptions")
-            .select("user_id, provider, status, current_period_end, updated_at, cancel_at_period_end, environment, price_id")
+            .select("user_id, provider, status, current_period_end, updated_at, cancel_at_period_end, environment, price_id, amount_cents")
             .in("user_id", filterIds)
             .order("updated_at", { ascending: false }),
           supabaseAdmin.from("smarty_gifts").select("recipient_id,sender_name,premium_ends_at,status").eq("environment", "live").eq("status", "claimed").gt("premium_ends_at", new Date().toISOString()),
@@ -138,6 +140,7 @@ export const adminListUsers = createServerFn({ method: "POST" })
           membership_status: sub?.status ?? null,
           membership_provider: sub?.provider ?? null,
           membership_plan: membership === "subscriber" ? (planOfPriceId(sub?.price_id) ?? "monthly") : null,
+          membership_price: membership === "subscriber" ? planPriceLabel(planOfPriceId(sub?.price_id) ?? "monthly", sub?.amount_cents) : null,
           membership_until: membership === "gift" ? gift?.premium_ends_at ?? null : sub?.current_period_end ?? null,
           gift_sender: gift?.sender_name ?? null,
           cancellation_status: cancellations.has(p.id) ? (cancellations.get(p.id).status === "canceled" ? "ended" : "renewal-off") : null,

@@ -31,7 +31,7 @@ export const Route = createFileRoute("/llms-full.txt")({
           "",
           freeAccessMode
             ? "Access: every feature is currently available to all registered users at no cost."
-            : "Access: one Premium membership (EUR 9.99 per month or EUR 69.99 per year, same access, no VAT, cancel anytime) unlocks training, daily guidance, Smarty Rituals and Check-ins, and personal Logbook/progress. The Exercise Library, tools and blog remain public resources.",
+            : "Access: one Premium membership (EUR 6.99 per month, EUR 49.99 per year or EUR 119.99 once for Lifetime; same access, no VAT, monthly and annual cancel anytime, Lifetime never renews and includes all future updates) unlocks training, daily guidance, Smarty Rituals and Check-ins, and personal Logbook/progress. The Exercise Library, tools and blog remain public resources.",
           "",
           "## How SmartyGym works",
           "",

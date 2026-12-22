@@ -6,7 +6,7 @@ import {
   createStripeClient,
   getStripeErrorMessage,
 } from "@/lib/stripe.server";
-import { type MembershipPlan, planOfPriceId } from "@/lib/membership-plans";
+import { MEMBERSHIP_PLANS, type MembershipPlan, planNotice, planOfPriceId } from "@/lib/membership-plans";
 
 type CheckoutSessionResult = { clientSecret: string } | { error: string };
 type PortalSessionResult = { url: string } | { error: string };
@@ -64,16 +64,23 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         };
       }
 
+      const wanted = planOfPriceId(data.priceId);
+      if (!wanted) return { error: "This membership is not available." };
+
       // Never open a second membership while one is still running or retrying a payment.
+      // The one exception: a Monthly or Annual member may move to Lifetime, which stops the renewal.
       const { data: current } = await context.supabase
         .from("subscriptions")
-        .select("status,current_period_end")
+        .select("status,current_period_end,price_id")
         .eq("user_id", context.userId)
         .eq("environment", data.environment)
         .in("status", ["active", "trialing", "past_due", "paused"])
         .limit(1)
         .maybeSingle();
-      if (current) {
+      if (current && planOfPriceId(current.price_id) === "lifetime") {
+        return { error: "You already have a Lifetime membership. Nothing more to pay." };
+      }
+      if (current && wanted !== "lifetime") {
         return {
           error:
             current.status === "past_due" || current.status === "paused"
@@ -112,6 +119,11 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         const product = await stripe.products.retrieve(productId);
         productDescription = (product as Stripe.Product).name;
       }
+      const lifetime = wanted === "lifetime" && !isRecurring;
+      if (wanted === "lifetime" && isRecurring) throw new Error("Lifetime membership is not set up as a one-time payment.");
+      if (lifetime) productDescription = planNotice("lifetime");
+      const { LIFETIME_KIND } = await import("@/lib/lifetime-membership.server");
+      const kindMeta: Record<string, string> = lifetime ? { kind: LIFETIME_KIND } : {};
 
       const session = await stripe.checkout.sessions.create({
         line_items: [{ price: stripePrice.id, quantity: 1 }],
@@ -119,8 +131,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         ui_mode: "embedded_page",
         return_url: data.returnUrl,
         customer: customerId,
-        ...(!isRecurring && { payment_intent_data: { description: productDescription } }),
-        metadata: { userId: context.userId, managed_payments: "false", ...refMeta },
+        ...(!isRecurring && {
+          payment_intent_data: { description: productDescription, metadata: { userId: context.userId, ...kindMeta } },
+        }),
+        metadata: { userId: context.userId, managed_payments: "false", ...refMeta, ...kindMeta },
         ...(isRecurring && {
           subscription_data: { metadata: { userId: context.userId, ...refMeta } },
         }),
@@ -168,8 +182,10 @@ export type MyMembership = {
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd: string | null;
   isAdmin?: boolean;
-  /** Monthly or Annual, for a paid membership; null otherwise. */
+  /** Monthly, Annual or Lifetime, for a paid membership; null otherwise. */
   plan: MembershipPlan | null;
+  /** What this member actually pays, in cents; null when unknown. */
+  amountCents: number | null;
 };
 
 /** The signed-in member's own membership record, used by the account page. */
@@ -185,7 +201,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
     const isAdmin = Boolean(adminRow);
     const { data } = await context.supabase
       .from("subscriptions")
-      .select("provider,status,cancel_at_period_end,current_period_end,provider_customer_id,price_id")
+      .select("provider,status,cancel_at_period_end,current_period_end,provider_customer_id,price_id,amount_cents")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -196,7 +212,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
       .gt("premium_ends_at", new Date().toISOString()).limit(1).maybeSingle();
     if (giftError) throw new Error(giftError.message);
     const liveSubscription = data && ["active", "trialing", "past_due"].includes(data.status) && (!data.current_period_end || Date.parse(data.current_period_end) > Date.now());
-    if (gift && !liveSubscription) return { hasBilling: false, status: "active", provider: "smarty_gift", cancelAtPeriodEnd: false, currentPeriodEnd: gift.premium_ends_at, isAdmin, plan: null };
+    if (gift && !liveSubscription) return { hasBilling: false, status: "active", provider: "smarty_gift", cancelAtPeriodEnd: false, currentPeriodEnd: gift.premium_ends_at, isAdmin, plan: null, amountCents: null };
 
     const row = data as
       | {
@@ -206,17 +222,21 @@ export const getMyMembership = createServerFn({ method: "GET" })
           current_period_end?: string | null;
           provider_customer_id?: string | null;
           price_id?: string | null;
+          amount_cents?: number | null;
         }
       | null;
 
+    const plan = row?.provider === "stripe" ? (planOfPriceId(row?.price_id) ?? "monthly") : null;
     return {
-      hasBilling: Boolean(row?.provider_customer_id && row?.provider === "stripe"),
+      // Lifetime has nothing to renew, cancel or update.
+      hasBilling: Boolean(row?.provider_customer_id && row?.provider === "stripe" && plan !== "lifetime"),
       status: row?.status ?? null,
       provider: row?.provider ?? null,
       cancelAtPeriodEnd: Boolean(row?.cancel_at_period_end),
       currentPeriodEnd: row?.current_period_end ?? null,
       isAdmin,
-      plan: row?.provider === "stripe" ? (planOfPriceId(row?.price_id) ?? "monthly") : null,
+      plan,
+      amountCents: row?.amount_cents ?? null,
     };
   });
 

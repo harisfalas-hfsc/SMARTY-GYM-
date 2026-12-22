@@ -15,7 +15,7 @@ export function partnerCommission(
   return { netCents: Math.round(net), commissionCents: Math.round(net * shareRate) };
 }
 
-/** The partner share of one paid Monthly and one paid Annual membership, in cents. */
+/** The partner share of one paid Monthly, Annual and Lifetime membership, in cents. */
 export function partnerPlanShares(
   shareRate: number = PARTNER_SHARE_RATE,
   vatRate: number = PARTNER_VAT_RATE,
@@ -23,12 +23,15 @@ export function partnerPlanShares(
   return {
     monthly: partnerCommission(MEMBERSHIP_PLANS.monthly.cents, shareRate, vatRate),
     annual: partnerCommission(MEMBERSHIP_PLANS.annual.cents, shareRate, vatRate),
+    lifetime: partnerCommission(MEMBERSHIP_PLANS.lifetime.cents, shareRate, vatRate),
   };
 }
 
 /** Label for one ledger line: which membership was paid and whether it was the first payment. */
 export function commissionLabel(kind: string, grossCents: number): string {
-  const name = MEMBERSHIP_PLANS[planOfAmount(grossCents)].name;
+  const plan = planOfAmount(grossCents);
+  const name = MEMBERSHIP_PLANS[plan].name;
+  if (plan === "lifetime") return "New Lifetime member";
   return kind === "new" ? `New ${name} subscriber` : `${name} renewal`;
 }
 

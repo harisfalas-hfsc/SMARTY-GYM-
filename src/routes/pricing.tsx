@@ -3,12 +3,13 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { MembershipCheckoutDialog } from "@/components/MembershipCheckoutDialog";
-import { ArrowRight, Crown, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, Crown, ShieldCheck } from "lucide-react";
 import { iconTone } from "@/lib/icon-tone";
 import { PageHeader } from "@/components/PageHeader";
 import { cn } from "@/lib/utils";
 import {
   MEMBERSHIP_PLANS,
+  PLAN_ORDER,
   type MembershipPlan,
   annualMonthlyEquivalentCents,
   annualSavingPercent,
@@ -29,14 +30,14 @@ export const Route = createFileRoute("/pricing")({
   },
   head: () => ({
     meta: [
-      { title: "Pricing: SmartyGym €9.99/month or €69.99/year" },
+      { title: "Pricing: SmartyGym €6.99/month, €49.99/year or €119.99 Lifetime" },
       {
         name: "description",
         content:
-          "SmartyGym membership: €9.99 per month or €69.99 per year for more than 600 Smarty Workouts, Workout of the Day, Create Your Own Workout, your personal Smarty Coach, Smarty Rituals and Check-ins, the full exercise library, Logbook and progress, Smarty Tools and blog articles.",
+          "SmartyGym membership: €6.99 per month, €49.99 per year or €119.99 once for Lifetime access. More than 600 Smarty Workouts, Workout of the Day, Create Your Own Workout, your personal Smarty Coach, Smarty Rituals and Check-ins, the full exercise library, Logbook and progress, Smarty Tools and blog articles.",
       },
 
-      { property: "og:title", content: "SmartyGym Pricing: €9.99/month or €69.99/year" },
+      { property: "og:title", content: "SmartyGym Pricing: €6.99/month, €49.99/year or €119.99 Lifetime" },
       {
         property: "og:description",
         content: "More than 600 Smarty Workouts, Workout of the Day, Create Your Own Workout, your personal Smarty Coach, Smarty Rituals and Check-ins, the full exercise library, Logbook and progress, Smarty Tools and blog articles.",
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/pricing")({
               "@type": "Product",
               name: "SmartyGym Subscription",
               description:
-                "Every SmartyGym membership, monthly or annual, includes more than 600 Smarty Workouts, Workout of the Day, Create Your Own Workout, your personal Smarty Coach, Smarty Rituals and Check-ins, the full exercise library, Logbook and progress, Smarty Tools and blog articles.",
+                "Every SmartyGym membership, monthly, annual or lifetime, includes more than 600 Smarty Workouts, Workout of the Day, Create Your Own Workout, your personal Smarty Coach, Smarty Rituals and Check-ins, the full exercise library, Logbook and progress, Smarty Tools and blog articles.",
               brand: { "@id": "https://smartygym.com/#organization" },
               category: "Fitness subscription",
               image: "https://smartygym.com/og-social.jpg",
@@ -64,14 +65,14 @@ export const Route = createFileRoute("/pricing")({
                 {
                   "@type": "Offer",
                   name: "Monthly membership",
-                  price: "9.99",
+                  price: "6.99",
                   priceCurrency: "EUR",
                   availability: "https://schema.org/InStock",
                   url: "https://smartygym.com/pricing",
                   category: "subscription",
                   priceSpecification: {
                     "@type": "UnitPriceSpecification",
-                    price: "9.99",
+                    price: "6.99",
                     priceCurrency: "EUR",
                     billingIncrement: 1,
                     unitCode: "MON",
@@ -80,18 +81,27 @@ export const Route = createFileRoute("/pricing")({
                 {
                   "@type": "Offer",
                   name: "Annual membership",
-                  price: "69.99",
+                  price: "49.99",
                   priceCurrency: "EUR",
                   availability: "https://schema.org/InStock",
                   url: "https://smartygym.com/pricing",
                   category: "subscription",
                   priceSpecification: {
                     "@type": "UnitPriceSpecification",
-                    price: "69.99",
+                    price: "49.99",
                     priceCurrency: "EUR",
                     billingIncrement: 1,
                     unitCode: "ANN",
                   },
+                },
+                {
+                  "@type": "Offer",
+                  name: "Lifetime membership",
+                  description: "One payment for lifetime access to everything, including all future workouts and updates. No renewals.",
+                  price: "119.99",
+                  priceCurrency: "EUR",
+                  availability: "https://schema.org/InStock",
+                  url: "https://smartygym.com/pricing",
                 },
               ],
             },
@@ -123,7 +133,11 @@ const INCLUDES: { icon: string; label: string; identity: string }[] = [
   { icon: "📰", label: "Blog articles", identity: "blog" },
 ];
 
-const PLAN_ORDER: MembershipPlan[] = ["monthly", "annual"];
+const LIFETIME_POINTS = [
+  "One payment, never billed again",
+  "Everything included, forever",
+  "Every future workout, feature and update",
+];
 
 function PricingPage() {
   const { user } = useAuth();
@@ -132,30 +146,44 @@ function PricingPage() {
   const [checkoutPlan, setCheckoutPlan] = useState<MembershipPlan | null>(null);
   const saving = annualSavingPercent();
   const selectedPlan = MEMBERSHIP_PLANS[shown];
-  const annual = shown === "annual";
   const perMonth = `€${(annualMonthlyEquivalentCents() / 100).toFixed(2)}`;
+  const tabNote: Record<MembershipPlan, string> = {
+    monthly: "Flexible",
+    annual: `Save ${saving}%`,
+    lifetime: "Pay once",
+  };
+  const priceNote: Record<MembershipPlan, string> = {
+    monthly: "Complete flexibility, billed every month.",
+    annual: `Just ${perMonth} per month, billed once a year at ${selectedPlan.price}.`,
+    lifetime: "One payment. Yours for life, with no renewals.",
+  };
+  const highlight: Record<MembershipPlan, string> = {
+    monthly: "Your next chapter starts here.",
+    annual: `A full year of training. Save ${saving}%.`,
+    lifetime: "Pay once. Train forever.",
+  };
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
       <PageHeader eyebrow="Pricing"
         title={
           <>
-            Two memberships
+            Three memberships
             <br />
             <span className="text-primary">Everything included</span>
           </>
         }
-        subtitle="Train with Smarty Coach every day. Pay monthly or yearly, with no add-ons and no upsells."
+        subtitle="Train with Smarty Coach every day. Pay monthly, yearly or once for life, with no add-ons and no upsells."
       />
 
-      <section className="app-card pricing-membership relative w-full overflow-hidden p-5 sm:p-8 lg:p-10" aria-label="SmartyGym membership">
+      <section className="app-card pricing-membership relative w-full overflow-hidden p-4 sm:p-8 lg:p-10" aria-label="SmartyGym membership">
         <div className="mb-6 flex items-center justify-center gap-2 text-sm font-bold text-foreground">
           <Crown className={cn("size-5", iconTone("membership"))} aria-hidden="true" />
           SmartyGym Premium
         </div>
         <div
           role="group"
-          aria-label="Membership billing period"
-          className="mx-auto mb-8 grid max-w-sm grid-cols-2 gap-1 rounded-full border border-border bg-muted p-1"
+          aria-label="Membership"
+          className="mx-auto mb-8 grid max-w-md grid-cols-3 gap-1 rounded-3xl border border-border bg-muted p-1"
         >
           {PLAN_ORDER.map((key) => (
             <Button
@@ -164,9 +192,10 @@ function PricingPage() {
               variant={shown === key ? "default" : "ghost"}
               aria-pressed={shown === key}
               onClick={() => setShown(key)}
-              className="h-11 min-w-0 rounded-full px-2 text-sm font-bold"
+              className="flex h-14 min-w-0 flex-col gap-0.5 rounded-[1.25rem] px-1 leading-tight"
             >
-              {key === "annual" ? `Annual · Save ${saving}%` : "Monthly"}
+              <span className="text-sm font-bold">{MEMBERSHIP_PLANS[key].name}</span>
+              <span className="text-[11px] font-semibold opacity-80">{tabNote[key]}</span>
             </Button>
           ))}
         </div>
@@ -176,18 +205,26 @@ function PricingPage() {
             <p className="mb-3 text-sm font-semibold text-muted-foreground">{selectedPlan.name} membership</p>
             <div className="flex min-h-16 flex-wrap items-baseline justify-center gap-2 lg:justify-start">
               <span className="text-5xl font-extrabold text-foreground sm:text-6xl">{selectedPlan.price}</span>
-              <span className="text-base text-muted-foreground">/ {selectedPlan.period}</span>
+              <span className="text-base text-muted-foreground">
+                {shown === "lifetime" ? "one-time" : `/ ${selectedPlan.period}`}
+              </span>
             </div>
             <p className="mt-4 min-h-12 text-sm leading-6 text-muted-foreground">
-              {annual
-                ? `Just ${perMonth} per month, billed once a year at ${selectedPlan.price}.`
-                : "Complete flexibility, billed every month."}
+              {priceNote[shown]}
               <br />
-              Cancel anytime.
+              {shown === "lifetime" ? "Nothing to cancel, ever." : "Cancel anytime."}
             </p>
-            <p className="mt-4 text-base font-semibold text-primary">
-              {annual ? `A full year of training. Save ${saving}%.` : "Your next chapter starts here."}
-            </p>
+            <p className="mt-4 text-base font-semibold text-primary">{highlight[shown]}</p>
+            {shown === "lifetime" ? (
+              <ul className="mx-auto mt-4 grid w-fit gap-2 text-left lg:mx-0">
+                {LIFETIME_POINTS.map((point) => (
+                  <li key={point} className="flex items-start gap-2 text-sm font-medium text-foreground">
+                    <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
 
           <div className="border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
@@ -212,12 +249,14 @@ function PricingPage() {
               else void navigate({ to: "/auth", search: { mode: "signup" } });
             }}
           >
-            Subscribe {selectedPlan.name} · {selectedPlan.price} / {selectedPlan.period}
+            {shown === "lifetime"
+              ? `Get Lifetime · ${selectedPlan.price} once`
+              : `Subscribe ${selectedPlan.name} · ${selectedPlan.price} / ${selectedPlan.period}`}
             <ArrowRight aria-hidden="true" />
           </Button>
           <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
             <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-            Secure payment. Same complete access with either membership.
+            Secure payment. Same complete access with every membership.
           </p>
         </div>
       </section>
