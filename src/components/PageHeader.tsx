@@ -7,6 +7,8 @@ interface PageHeaderProps {
   eyebrow?: string;
   icon?: LucideIcon | string;
   title: ReactNode;
+  /** Short line shown under the title, above the description. */
+  tagline?: ReactNode;
   subtitle?: ReactNode;
   /** Optional shorter introduction for phones; desktop keeps the original subtitle. */
   mobileSubtitle?: ReactNode;
@@ -30,6 +32,7 @@ export function PageHeader({
   eyebrow,
   icon,
   title,
+  tagline,
   subtitle,
   mobileSubtitle,
   className,
@@ -59,6 +62,10 @@ export function PageHeader({
         )}
         <span className="min-w-0">{title}</span>
       </Heading>
+
+      {tagline && (
+        <p className="mt-2 text-base font-bold uppercase tracking-wide sm:text-lg">{tagline}</p>
+      )}
 
       {subtitle && (
         <p

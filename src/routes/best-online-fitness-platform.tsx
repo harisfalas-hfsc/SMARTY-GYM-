@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, XCircle, Trophy, ChevronRight } from "lucide-react";
+import { CheckCircle2, XCircle, Trophy } from "lucide-react";
 
 type Platform = {
   name: string;
@@ -245,21 +245,6 @@ function BestPlatformsPage() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto max-w-4xl px-4 py-6">
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-4 flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
-        >
-          <Link to="/" className="hover:text-primary">
-            Home
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <Link to="/why-invest-in-smartygym" className="hover:text-primary">
-            Why Invest
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-foreground">Best Platforms 2026</span>
-        </nav>
-
         <header className="mb-8 text-center">
           <Trophy className="mx-auto mb-3 h-10 w-10 text-primary" />
           <h1 className="text-3xl font-bold md:text-4xl">Best Online Fitness Platforms 2026</h1>

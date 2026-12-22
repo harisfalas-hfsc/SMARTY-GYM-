@@ -258,24 +258,6 @@ function ArticleDetail() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 xl:max-w-[1440px]">
-      <nav aria-label="Breadcrumb" className="mb-6 text-xs text-muted-foreground">
-        <ol className="flex flex-wrap items-center gap-1.5">
-          <li>
-            <Link to="/" className="hover:text-primary">
-              Home
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link to="/blog" className="hover:text-primary">
-              Blog
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li className="text-foreground">{article.category}</li>
-        </ol>
-      </nav>
-
       <article>
         <Card className="border border-coach-line p-4 md:p-6">
           <div ref={headerRef} className="mb-5">

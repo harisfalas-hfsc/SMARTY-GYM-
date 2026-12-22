@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, ChevronRight, Dumbbell, Library } from "lucide-react";
+import { ArrowLeft, ArrowRight, Dumbbell, Library } from "lucide-react";
 import { getExerciseLanding } from "@/lib/seo/exercise-public.functions";
 import type { ExerciseLink, WorkoutLink } from "@/lib/seo/exercise-public.server";
 import { SITE_URL } from "@/lib/seo/site";
@@ -186,14 +186,6 @@ function ExercisePage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
-      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-        <Link to="/" className="hover:text-primary">Home</Link>
-        <ChevronRight className="h-3 w-3" />
-        <Link to="/exercise-library" className="hover:text-primary">Exercise Library</Link>
-        <ChevronRight className="h-3 w-3" />
-        <span className="capitalize text-foreground">{ex.name}</span>
-      </nav>
-
       <article className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <div className="overflow-hidden rounded-2xl border border-coach-line bg-white lg:sticky lg:top-24">
           {ex.gif_path ? (

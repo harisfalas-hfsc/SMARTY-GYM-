@@ -4,7 +4,6 @@ import {
   Activity,
   BedDouble,
   CalendarRange,
-  ChevronRight,
   ClipboardCheck,
   Flame,
   Gauge,
@@ -115,12 +114,6 @@ function ReadinessSciencePage() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-          <Link to="/" className="hover:text-primary">Home</Link>
-          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-          <span className="text-foreground">Readiness Science</span>
-        </nav>
-
         <PageHeader
           eyebrow="Performance science"
           icon={Gauge}

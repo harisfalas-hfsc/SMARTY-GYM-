@@ -182,7 +182,6 @@ function CategoryPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-[1600px] lg:px-8 lg:py-16 xl:px-12">
-      <Link to="/smarty-workouts" className="mb-3 hidden text-xs md:inline-block font-bold uppercase tracking-wider text-primary">← Smarty Workouts</Link>
       <PageHeader eyebrow="SMARTY WORKOUTS" title={categoryLabel(category)} subtitle={detail.description} />
 
       <div

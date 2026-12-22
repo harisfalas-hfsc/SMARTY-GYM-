@@ -4,7 +4,6 @@ import {
   Activity,
   BarChart3,
   CalendarRange,
-  ChevronRight,
   Clock3,
   Dumbbell,
   Gauge,
@@ -109,12 +108,6 @@ function TrainingLoadSciencePage() {
   return (
     <main className="min-h-screen bg-background">
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
-        <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
-          <Link to="/" className="hover:text-primary">Home</Link>
-          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-          <span className="text-foreground">Training Load Science</span>
-        </nav>
-
         <PageHeader
           eyebrow="Performance science"
           icon={Activity}

@@ -78,24 +78,6 @@ function TopicPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <nav aria-label="Breadcrumb" className="mb-6 text-xs text-muted-foreground">
-        <ol className="flex flex-wrap items-center gap-1.5">
-          <li>
-            <Link to="/" className="hover:text-primary">
-              Home
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link to="/training" className="hover:text-primary">
-              Training
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li className="text-foreground">{topic.h1}</li>
-        </ol>
-      </nav>
-
       <PageHeader eyebrow={topic.eyebrow} title={topic.h1} subtitle={topic.intro} />
 
       <div className="flex flex-col gap-6">

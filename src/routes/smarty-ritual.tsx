@@ -51,8 +51,9 @@ function SmartyRitualPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
-      <PageHeader eyebrow="Smarty Ritual"
-        title={<>Move. Reset. <span className="text-primary">Recover.</span></>}
+      <PageHeader eyebrow="SMARTYGYM"
+        title="Smarty Ritual"
+        tagline={<>Move. Reset. <span className="text-primary">Recover.</span></>}
         subtitle={<>Your daily Morning, Midday and Evening plan for movement, recovery and performance, designed by <Link to="/haris-falas" className="font-semibold text-primary">Haris Falas</Link>.</>}
       />
 
