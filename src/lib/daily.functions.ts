@@ -7,6 +7,7 @@ import {
   starsForCycleDayWithLevel,
   type WodLevel,
 } from "@/lib/wod-cycle";
+import { deviceTimezoneReplaces } from "@/lib/greetings/device-timezone";
 
 export type DailySettings = {
   timezone: string;
@@ -186,6 +187,25 @@ export const saveDailySettings = createServerFn({ method: "POST" })
       .eq("id", context.userId);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/**
+ * Records the device's time zone for a member who never chose one, so local-time
+ * messages reach them in their own morning. A zone the member picked is never replaced.
+ */
+export const syncDeviceTimezone = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { timezone: string }) => ({ timezone: String(input?.timezone ?? "").slice(0, 64) }))
+  .handler(async ({ data, context }) => {
+    if (!deviceTimezoneReplaces(DEFAULTS.timezone, data.timezone)) return { ok: true, changed: false };
+    const { data: rows, error } = await context.supabase
+      .from("profiles")
+      .update({ timezone: data.timezone } as never)
+      .eq("id", context.userId)
+      .eq("timezone", DEFAULTS.timezone)
+      .select("id");
+    if (error) throw new Error(error.message);
+    return { ok: true, changed: (rows ?? []).length > 0 };
   });
 
 export const generateTodayWod = createServerFn({ method: "POST" })

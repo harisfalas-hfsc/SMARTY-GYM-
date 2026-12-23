@@ -1,5 +1,9 @@
 # Roadmap
 
+## Christmas and New Year greetings
+- [x] Two yearly greetings (25 December, 1 January) to every account at 09:00 in its own time zone: inbox, phone notification and matching email, no member opt-out, listed in Admin Cron jobs with switch, hour, editable message and history.
+- [x] 721 tests pass, build OK. Admin cards (ON, 09:00, standard message) and the inbox greeting with its button checked at 384 and 1280 wide; both emails rendered and inspected; read-only dry run over the 34 real accounts: all due at 09:00 Cyprus on each date, none today. No real greeting email or phone notification was sent. Publish required before 25 December.
+
 ## Mobile title keyword consistency
 - [x] Highlight an existing keyword across shared page headers, legal pages, visitor previews and standalone customer page titles. Preserve all wording, existing highlights, sizing, layouts and desktop appearance.
 - [x] Checked 25 pages in mobile light/dark and desktop, both personalized workout creator modes and actual article, exercise and workout detail titles. Title text remains unchanged, desktop colors are preserved and the WOD title stays on one line. All 711 existing tests pass and preview build OK. Individual thousands of detail pages and installed-device view not separately exercised; publish required.

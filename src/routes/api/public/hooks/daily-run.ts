@@ -420,6 +420,41 @@ export const Route = createFileRoute("/api/public/hooks/daily-run")({
           }
         }
 
+        // Seasonal greetings: every account, at the set hour of the day in its own timezone.
+        // Checked on every tick, after the other jobs, so anything left over is finished within minutes.
+        const { GREETING_KEYS } = await import("@/lib/greetings/holiday-greetings");
+        for (const greetingKey of GREETING_KEYS) {
+          const greetingConfig = jobs[greetingKey];
+          if (!greetingConfig?.enabled) continue;
+          try {
+            const { runHolidayGreeting } = await import("@/lib/greetings/holiday-greetings.server");
+            const r = await runHolidayGreeting(db, greetingKey, {
+              hour: greetingConfig.hour ?? 9,
+              lines: greetingConfig.content?.lines ?? null,
+            });
+            if (r.inbox || r.emails || r.failures.length) {
+              await recordRun(db, {
+                jobKey: greetingKey,
+                status: r.failures.length ? "failed" : "ok",
+                changed: Boolean(r.inbox || r.emails),
+                summary: `${r.inbox} inbox greeting(s), ${r.emails} email(s)${r.remaining ? `; ${r.remaining} still to send (retried on the next check)` : ""}${r.failures.length ? `; problems: ${r.failures.slice(0, 3).join(" | ")}` : ""}.`,
+                details: { failures: r.failures.slice(0, 50) },
+                trigger: "schedule",
+              });
+            }
+            if (r.failures.length) failures.push(`${greetingKey}:${r.failures[0]}`);
+          } catch (e) {
+            const message = e instanceof Error ? e.message : "error";
+            failures.push(`${greetingKey}:${message}`);
+            await recordRun(db, {
+              jobKey: greetingKey,
+              status: "failed",
+              summary: `Greeting failed: ${message} (retried on the next check)`,
+              trigger: "schedule",
+            });
+          }
+        }
+
         // Any failure inside an automated job is a real problem — alert the admin.
         if (failures.length) {
           const { reportError } = await import("@/lib/errors/report.server");

@@ -20,6 +20,7 @@ import { Navigation } from "../components/Navigation";
 import { SiteFooter } from "../components/SiteFooter";
 import { Toaster } from "../components/ui/sonner";
 import { PasswordChangeGate } from "../components/PasswordChangeGate";
+import { DeviceTimezoneSync } from "../components/DeviceTimezoneSync";
 import { SisterAppsPopup } from "../components/growth/SisterAppsPopup";
 import { MobileAppPopup } from "../components/growth/MobileAppPopup";
 import { SmartyGiftPopup } from '../components/growth/SmartyGiftPopup';
@@ -471,6 +472,7 @@ function RootComponent() {
           <SiteFooter />
           <Toaster />
           <PasswordChangeGate />
+          <DeviceTimezoneSync />
           <ReferralCapture />
           {SHOW_SISTER_APPS_POPUP && <SisterAppsPopup />}
           <MobileAppPopup />

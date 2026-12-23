@@ -39,6 +39,7 @@ import {
   type ErrorEventRow,
 } from "@/lib/cron.functions";
 import type { CronChannel, CronJobDefinition } from "@/lib/cron/registry";
+import { greetingParagraphs, isGreetingKey } from "@/lib/greetings/holiday-greetings";
 
 const CHANNEL_LABEL: Record<CronChannel, string> = {
   "member-email": "Member email",
@@ -115,7 +116,11 @@ export function AdminCronTab() {
     for (const def of r.definitions) {
       const c = r.configs[def.key];
       const lines = def.key === "seo-refresh" ? c?.content?.keywords : c?.content?.lines;
-      next[def.key] = def.key === "smarty-gift-reminders" ? (lines?.join("\n") || DEFAULT_GIFT_INTRO) : (lines ?? []).join("\n");
+      next[def.key] = def.key === "smarty-gift-reminders"
+        ? (lines?.join("\n") || DEFAULT_GIFT_INTRO)
+        : isGreetingKey(def.key)
+          ? greetingParagraphs(def.key, lines).join("\n")
+          : (lines ?? []).join("\n");
     }
     setDrafts(next);
   }

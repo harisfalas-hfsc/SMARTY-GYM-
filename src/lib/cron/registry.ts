@@ -23,6 +23,8 @@ export type CronJobKey =
   | "new-workout-announcement"
   | "shared-workout-announcement"
   | "weekly-insights"
+  | "christmas-greeting"
+  | "new-year-greeting"
   | "user-activity-report";
 
 export type CronTiming = "per-member" | "fixed" | "weekly" | "continuous";
@@ -379,6 +381,48 @@ export const CRON_JOBS: CronJobDefinition[] = [
     channels: ["member-email","in-app"], timeEditable: true, hourOnly: true,
     contentEditable: false,
     defaults: { enabled: true, hour: 6, minute: 0 },
+  },
+  {
+    key: "christmas-greeting",
+    label: "Christmas Day greeting",
+    description:
+      "Wishes every account a Merry Christmas on 25 December: Premium, free, expired and cancelled members alike. One inbox message, one phone notification and one matching email each, with the same wording and button. Members cannot switch it off. Sent once a year, never twice.",
+    timing: "per-member",
+    timingNote:
+      "25 December from the hour below (default 09:00) in each member's own time zone, so every country gets it in its own morning. Anything not yet delivered is retried every 5 minutes until that day ends for the member.",
+    sends: [
+      {
+        title: "Merry Christmas from SmartyGym 🎅🎄",
+        body: "Merry Christmas, first name! 🎅🎄 followed by the message below and an Open SmartyGym button. Identical content in the inbox and the email.",
+      },
+    ],
+    channels: ["member-email", "in-app"], timeEditable: true, hourOnly: true,
+    contentEditable: true,
+    contentLabel: "Christmas message",
+    contentHelp:
+      "One paragraph per line. Clear the box and save to go back to the standard message. The greeting line with the member's name, the button and the email signature stay the same.",
+    defaults: { enabled: true, hour: 9, minute: 0 },
+  },
+  {
+    key: "new-year-greeting",
+    label: "New Year's Day greeting",
+    description:
+      "Wishes every account a Happy New Year on 1 January: Premium, free, expired and cancelled members alike. One inbox message, one phone notification and one matching email each, with the same wording and button. Members cannot switch it off. Sent once a year, never twice.",
+    timing: "per-member",
+    timingNote:
+      "1 January from the hour below (default 09:00) in each member's own time zone, so every country gets it in its own morning. Anything not yet delivered is retried every 5 minutes until that day ends for the member.",
+    sends: [
+      {
+        title: "Happy New Year from SmartyGym 🥂🎉",
+        body: "Happy New Year, first name! 🥂🎉 followed by the message below and a Start Your Year button. Identical content in the inbox and the email.",
+      },
+    ],
+    channels: ["member-email", "in-app"], timeEditable: true, hourOnly: true,
+    contentEditable: true,
+    contentLabel: "New Year message",
+    contentHelp:
+      "One paragraph per line. Clear the box and save to go back to the standard message. The greeting line with the member's name, the button and the email signature stay the same.",
+    defaults: { enabled: true, hour: 9, minute: 0 },
   },
   {
     key: "user-activity-report",

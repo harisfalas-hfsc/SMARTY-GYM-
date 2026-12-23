@@ -32,6 +32,7 @@ import { formatDate } from "@/lib/date-format";
 import { PREMIUM_WELCOME_SECTIONS } from "@/lib/premium-welcome-content";
 import { workoutAnnouncementDestination } from "@/lib/broadcast-content";
 
+import { greetingFromDedupeKey } from "@/lib/greetings/holiday-greetings";
 import { decodeInsightMessage } from "@/lib/insights/presentation";
 import { InsightsSection } from "@/components/progress/InsightsSection";
 
@@ -368,6 +369,15 @@ export function UpdatesPanel({ onUnread }: { onUnread?: (n: number) => void }) {
                         Open my Insights
                       </Link>
                       </>
+                    )}
+                    {n.kind === "greeting" && greetingFromDedupeKey(n.dedupe_key) && (
+                      <Link
+                        to="/"
+                        data-brand-skip
+                        className="flex h-10 items-center rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground"
+                      >
+                        {greetingFromDedupeKey(n.dedupe_key)?.buttonLabel}
+                      </Link>
                     )}
                     {n.kind === "checkin" && (
                       <Link
