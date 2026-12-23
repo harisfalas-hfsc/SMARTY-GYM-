@@ -174,7 +174,7 @@ export async function runHolidayGreeting(
 }
 
 /** One provider call for a group of personal emails; a repeat with the same key is ignored by the provider. */
-const resendBatch: GreetingSend = async (items, idempotencyKey) => {
+export const resendBatch: GreetingSend = async (items, idempotencyKey) => {
   const apiKey = process.env["LOVABLE_API_KEY"];
   const resendKey = process.env["RESEND_API_KEY"];
   if (!apiKey || !resendKey) throw new Error("Email sending is not configured");
