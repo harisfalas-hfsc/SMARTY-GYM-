@@ -1224,16 +1224,18 @@ function LogbookContent() {
         </div>
       ) : (
         <Collapsible open={workoutsOpen} onOpenChange={setWorkoutsOpen} className="mt-4">
-          <CollapsibleTrigger asChild>
-            <Button variant="outline" className="app-card h-auto min-h-16 w-full justify-start gap-3 whitespace-normal p-4 text-left text-foreground">
-              <Dumbbell className={`h-5 w-5 shrink-0 ${iconInk("Workouts")}`} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-black">Your workouts</span>
-                <span className="block text-xs font-normal text-muted-foreground">Created, completed and saved workouts</span>
-              </span>
-              <ChevronDown className={`h-5 w-5 shrink-0 text-primary transition-transform motion-reduce:transition-none ${workoutsOpen ? "rotate-180" : ""}`} />
-            </Button>
-          </CollapsibleTrigger>
+          <div className={workoutsOpen ? "sticky top-11 z-30 -mx-1 bg-background/95 px-1 py-1.5 backdrop-blur-sm lg:top-[68px]" : undefined}>
+            <CollapsibleTrigger asChild>
+              <Button variant="outline" className="app-card h-auto min-h-16 w-full justify-start gap-3 whitespace-normal p-4 text-left text-foreground">
+                <Dumbbell className={`h-5 w-5 shrink-0 ${iconInk("Workouts")}`} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-base font-black">Your workouts</span>
+                  <span className="block text-xs font-normal text-muted-foreground">Created, completed and saved workouts</span>
+                </span>
+                <ChevronDown className={`h-5 w-5 shrink-0 text-primary transition-transform motion-reduce:transition-none ${workoutsOpen ? "rotate-180" : ""}`} />
+              </Button>
+            </CollapsibleTrigger>
+          </div>
           <CollapsibleContent className="pt-4">
           <div className="mt-2 flex items-center justify-between gap-2">
             <Button
@@ -1381,7 +1383,7 @@ function LogbookContent() {
               )}
             </div>
           ) : (
-            <ul className="mt-4 grid max-h-[70vh] gap-3 overflow-y-auto overscroll-contain sm:grid-cols-2" aria-label="Your workout history">
+            <ul className="mt-4 grid max-h-[70vh] gap-3 overflow-y-auto sm:grid-cols-2" aria-label="Your workout history">
               {filtered.map((r) => (
                 <li key={r.id}>
                   <WorkoutCard r={r} onToggleFavorite={toggleFavorite} />

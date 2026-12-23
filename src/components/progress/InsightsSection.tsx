@@ -137,16 +137,18 @@ export function InsightsCard() {
 
   return (
     <Collapsible id="insights" open={open} onOpenChange={setOpen} className="mt-4 scroll-mt-24">
-      <CollapsibleTrigger asChild>
-        <Button variant="outline" className="app-card h-auto min-h-16 w-full justify-start gap-3 whitespace-normal p-4 text-left text-foreground">
-          <Brain className="h-5 w-5 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-black">Insights</span>
-            <span className="block text-xs font-normal text-muted-foreground">Your weekly snapshot and Smarty Coach suggestions</span>
-          </span>
-          <ChevronDown className={cn("h-5 w-5 shrink-0 text-primary transition-transform motion-reduce:transition-none", open && "rotate-180")} />
-        </Button>
-      </CollapsibleTrigger>
+      <div className={cn(open && "sticky top-11 z-30 -mx-1 bg-background/95 px-1 py-1.5 backdrop-blur-sm lg:top-[68px]")}>
+        <CollapsibleTrigger asChild>
+          <Button variant="outline" className="app-card h-auto min-h-16 w-full justify-start gap-3 whitespace-normal p-4 text-left text-foreground">
+            <Brain className="h-5 w-5 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-black">Insights</span>
+              <span className="block text-xs font-normal text-muted-foreground">Your weekly snapshot and Smarty Coach suggestions</span>
+            </span>
+            <ChevronDown className={cn("h-5 w-5 shrink-0 text-primary transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+          </Button>
+        </CollapsibleTrigger>
+      </div>
       <CollapsibleContent className="pt-4">
         <InsightsSection />
       </CollapsibleContent>
