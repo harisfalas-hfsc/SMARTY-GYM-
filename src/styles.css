@@ -396,7 +396,7 @@
     --background: oklch(1 0 0);
     --card: oklch(1 0 0);
     --popover: oklch(1 0 0);
-    --border: oklch(0.62 0 0);
+    --border: oklch(0.58 0 0);
     --input: var(--border);
     --sidebar: var(--background);
     --coach-bg: var(--background);
