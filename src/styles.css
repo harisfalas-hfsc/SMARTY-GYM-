@@ -392,10 +392,6 @@
     --workout-overlay: oklch(0.26 0 0 / 0.96);
     --workout-overlay-border: var(--border);
   }
-  :root.dark .app-card.mobile-quick-tile,
-  :root.dark .app-card.mobile-quick-tile:hover {
-    border-color: var(--brand-blue);
-  }
   :root:not(.dark) {
     --background: oklch(1 0 0);
     --card: oklch(1 0 0);

@@ -61,7 +61,7 @@ export function MobileHomeLayout({ workoutCount, featured }: { workoutCount: num
       </Button>)}
     </div>
     <nav aria-label="Explore" className="grid grid-cols-4 gap-2">
-      {quick.map(({ title, to, Icon }) => <Link key={to} to={to} className="app-card mobile-quick-tile flex min-h-24 flex-col items-center justify-center gap-2 p-2 text-center">
+      {quick.map(({ title, to, Icon }) => <Link key={to} to={to} className="app-card flex min-h-24 flex-col items-center justify-center gap-2 p-2 text-center">
         <span className="grid h-8 w-8 place-items-center"><Icon className={`h-5 w-5 ${iconInk(title)}`} /></span>
         <span className="flex min-h-8 items-center text-[11px] font-bold leading-4">{title}</span>
       </Link>)}
