@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Dumbbell, Library } from "lucide-react";
 import { getExerciseLanding } from "@/lib/seo/exercise-public.functions";
@@ -204,7 +205,7 @@ function ExercisePage() {
         <div className="space-y-4">
           <header>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Exercise guide</p>
-            <h1 className="mt-1 text-3xl font-extrabold capitalize leading-tight sm:text-4xl">{ex.name}</h1>
+            <h1 className="mt-1 text-3xl font-extrabold capitalize leading-tight sm:text-4xl"><TitleKeyword text={ex.name} /></h1>
           </header>
 
           <div className="grid grid-cols-2 gap-2 text-sm">

@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -240,7 +241,7 @@ function Auth() {
       {mode === "signup" ? (
         <form onSubmit={submitSignup} className="mt-2 flex flex-col gap-3">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Create your account
+            <TitleKeyword text="Create your account" />
           </h1>
           <p className="-mt-1 text-sm text-muted-foreground">Next, complete your mandatory Training Profile.</p>
           <div className="space-y-1.5">
@@ -281,7 +282,7 @@ function Auth() {
       ) : mode === "signin" ? (
         <form onSubmit={submitSignin} className="mt-2 flex flex-col gap-3">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Welcome back
+            <TitleKeyword text="Welcome back" />
           </h1>
           <p className="-mt-1 text-sm text-muted-foreground">Sign in to continue your training journey.</p>
           <div className="space-y-1.5">
@@ -322,7 +323,7 @@ function Auth() {
       ) : (
         <form onSubmit={submitForgot} className="mt-2 flex flex-col gap-3">
           <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            Reset your password
+            <TitleKeyword text="Reset your password" />
           </h1>
           <p className="-mt-1 text-sm text-muted-foreground">
             Enter your account email. We'll send you a link to set a new password.

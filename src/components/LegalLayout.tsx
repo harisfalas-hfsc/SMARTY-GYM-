@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { TitleKeyword } from "@/components/TitleKeyword";
 
 export function LegalLayout({
   title,
@@ -24,7 +25,7 @@ export function LegalLayout({
           {icon}
         </span>
         <h1 className="text-foreground" style={{ fontWeight: 700, fontSize: 26, lineHeight: 1.1, margin: 0 }}>
-          {title}
+          <TitleKeyword text={title} />
         </h1>
       </div>
 

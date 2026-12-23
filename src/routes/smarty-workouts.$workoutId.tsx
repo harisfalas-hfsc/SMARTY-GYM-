@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { coverVariant, fallbackTo } from "@/lib/cover-image";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -170,7 +171,7 @@ function Notice({ back, seo, title, text, children }: { back: React.ReactNode; s
           )}
           <div className="p-5">
             <p className="text-xs font-bold uppercase text-primary">{categoryLabel(seo.category)}</p>
-            <h1 className="mt-1 text-2xl font-extrabold text-foreground">{seo.name}</h1>
+            <h1 className="mt-1 text-2xl font-extrabold text-foreground"><TitleKeyword text={seo.name} /></h1>
             {seo.focus && <p className="mt-2 text-sm text-muted-foreground">{seo.focus}</p>}
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4 text-primary" />{seo.duration_min} min</span>

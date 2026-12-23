@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -207,7 +208,7 @@ function Uploader() {
   return (
     <div className="space-y-6 py-6">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">Exercise library upload</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight"><TitleKeyword text="Exercise library upload" /></h1>
         <p className="text-sm text-muted-foreground">
           Upload the exercise GIFs and the metadata JSON here.
         </p>

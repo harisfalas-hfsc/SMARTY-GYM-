@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,7 @@ function ResetPassword() {
   return (
     <div className="mx-auto flex min-h-[70vh] w-full max-w-[420px] flex-col px-5 pb-6 pt-5">
       <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-        Set a new password
+        <TitleKeyword text="Set a new password" />
       </h1>
       <p className="-mt-1 mb-4 text-sm text-muted-foreground">
         {ready ? "Choose a new password for your account." : "Verifying your reset link..."}

@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { Lock, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TitleKeyword } from "@/components/TitleKeyword";
 
 type Info = { title: string; text: string; points: string[] };
 
@@ -83,7 +84,7 @@ export function VisitorPagePreview({ pathname }: { pathname: string }) {
         >
           <X className="h-4 w-4" />
         </button>
-        <h1 className="text-2xl font-bold text-foreground">{info.title}</h1>
+        <h1 className="text-2xl font-bold text-foreground"><TitleKeyword text={info.title} /></h1>
         <p className="mt-3 text-sm text-muted-foreground">{info.text}</p>
         <ul className="mt-5 space-y-2 text-left">
           {info.points.map((p) => (

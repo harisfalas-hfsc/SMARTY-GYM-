@@ -2,6 +2,7 @@ import { iconInk, iconTone } from "@/lib/icon-tone";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { TitleKeyword } from "@/components/TitleKeyword";
 
 interface PageHeaderProps {
   eyebrow?: string;
@@ -60,7 +61,7 @@ export function PageHeader({
         {typeof icon === "string" && (
           <span className="text-2xl leading-none sm:text-3xl">{icon}</span>
         )}
-        <span className="min-w-0">{title}</span>
+        <span className="min-w-0">{typeof title === "string" ? <TitleKeyword text={title} /> : title}</span>
       </Heading>
 
       {tagline && (

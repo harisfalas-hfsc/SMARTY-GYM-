@@ -5,6 +5,7 @@ import { getWorkoutShareCard } from "@/lib/share.functions";
 import { difficultyLabel, MAX_STARS, normalizeStars } from "@/lib/workout/spec";
 import { coverVariant, fallbackTo } from "@/lib/cover-image";
 import { SITE_URL } from "@/lib/seo/site";
+import { TitleKeyword } from "@/components/TitleKeyword";
 
 export const Route = createFileRoute("/w/$workoutId")({
   loader: ({ params }) => getWorkoutShareCard({ data: { workoutId: params.workoutId } }),
@@ -63,7 +64,7 @@ function SharePreviewPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           Shared workout {w.category ? `· ${w.category}` : ""}
         </p>
-        <h1 className="mt-2 text-2xl font-black sm:text-3xl">{w.name}</h1>
+        <h1 className="mt-2 text-2xl font-black sm:text-3xl"><TitleKeyword text={w.name} /></h1>
         {w.format && <p className="mt-1 text-xs font-bold uppercase text-primary">{w.format}</p>}
         {w.focus ? <p className="mt-1 text-muted-foreground">{w.focus}</p> : null}
 

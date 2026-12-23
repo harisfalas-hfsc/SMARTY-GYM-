@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { coverVariant, fallbackTo } from "@/lib/cover-image";
 import { useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
@@ -233,7 +234,7 @@ export function WorkoutDisplay({
               <span className="text-muted-foreground">· #{workout.serial}</span>
             ) : null}
           </div>
-          <h1 className="mt-2 text-3xl font-black sm:text-4xl">{workout.name}</h1>
+          <h1 className="mt-2 text-3xl font-black sm:text-4xl"><TitleKeyword text={workout.name} /></h1>
           {workout.focus ? <p className="mt-1 text-muted-foreground">{workout.focus}</p> : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">

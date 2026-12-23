@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef } from "react";
 import { BlogArticleShare } from "@/components/BlogArticleShare";
@@ -268,7 +269,7 @@ function ArticleDetail() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.35fr_0.9fr] md:items-start md:gap-6">
             <div className="flex flex-col">
               <h1 className="mb-3 text-3xl font-bold leading-tight md:text-4xl">
-                {article.title}
+                <TitleKeyword text={article.title} />
               </h1>
               <div className="mb-3 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                 <span className="flex items-center gap-2">

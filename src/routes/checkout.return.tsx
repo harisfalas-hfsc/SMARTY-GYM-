@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ function CheckoutReturn() {
         <>
           <CheckCircle2 className="mx-auto h-12 w-12 text-primary" />
           <h1 className="mt-4 text-2xl font-extrabold uppercase tracking-tight">
-            Your membership is live
+            <TitleKeyword text="Your membership is live" />
           </h1>
           <p className="mt-2 text-muted-foreground">
             Thanks for joining SmartyGym. Your two daily workouts and the Workout of the Day are

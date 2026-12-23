@@ -1,5 +1,9 @@
 # Roadmap
 
+## Mobile title keyword consistency
+- [x] Highlight an existing keyword across shared page headers, legal pages, visitor previews and standalone customer page titles. Preserve all wording, existing highlights, sizing, layouts and desktop appearance.
+- [x] Checked 25 pages in mobile light/dark and desktop, both personalized workout creator modes and actual article, exercise and workout detail titles. Title text remains unchanged, desktop colors are preserved and the WOD title stays on one line. All 711 existing tests pass and preview build OK. Individual thousands of detail pages and installed-device view not separately exercised; publish required.
+
 ## New prices and Lifetime membership
 - [x] Monthly €6.99, Annual €49.99, Lifetime €119.99 once: checkout, access, pricing page three-way selector (phone-friendly), every page and text that mentions prices, partner shares, admin views. Current members keep their €9.99 (confirmed by Haris).
 - [x] 702 tests pass, build OK. Pricing page checked at 360, 394 and 1280 wide (all three choices, no overflow). Real test-card Lifetime purchase by a temporary test member reached the confirmation page; the updated payment handler (replayed locally, the hosted test endpoint still ran the previous version) saved Lifetime with no end date, the account page showed it without a cancel button and a second purchase was refused. Not exercised: Lifetime bought by a member with a running subscription (renewal stop), refund, partner share on Lifetime, live payments. Publish required for live prices.

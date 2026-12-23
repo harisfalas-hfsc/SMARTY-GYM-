@@ -1,3 +1,4 @@
+import { TitleKeyword } from "@/components/TitleKeyword";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -247,7 +248,7 @@ function BestPlatformsPage() {
       <div className="container mx-auto max-w-4xl px-4 py-6">
         <header className="mb-8 text-center">
           <Trophy className="mx-auto mb-3 h-10 w-10 text-primary" />
-          <h1 className="text-3xl font-bold md:text-4xl">Best Online Fitness Platforms 2026</h1>
+          <h1 className="text-3xl font-bold md:text-4xl"><TitleKeyword text="Best Online Fitness Platforms 2026" /></h1>
           <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
             A clear look at the ten leading online fitness platforms of 2026 — what each does best,
             where each falls short, and how{" "}
