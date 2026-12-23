@@ -1,5 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Timer, Repeat, Dumbbell, type LucideIcon } from "lucide-react";
+import { Timer, Repeat, Dumbbell, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { MobilePhotoCard } from "@/components/home/MobilePhotoCard";
+import { Button } from "@/components/ui/button";
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import timerCard from "@/assets/tools/timer-card.jpg";
 import roundsCard from "@/assets/tools/rounds-card.jpg";
 import oneRmCard from "@/assets/tools/1rm-card.jpg";
@@ -143,6 +147,16 @@ function ToolCard({ tool }: { tool: Tool }) {
 }
 
 function ToolsPage() {
+  const [api, setApi] = useState<CarouselApi>();
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (!api) return;
+    const sync = () => setActive(api.selectedScrollSnap());
+    sync();
+    api.on("select", sync);
+    api.on("reInit", sync);
+    return () => { api.off("select", sync); api.off("reInit", sync); };
+  }, [api]);
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
       <PageHeader eyebrow="SmartyGym tools"
@@ -154,7 +168,31 @@ function ToolsPage() {
         subtitle="Simple training tools you can use straight from your phone, mid-session."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="md:hidden">
+        <div className="mb-3 mt-5 flex items-center justify-between">
+          <h2 className="text-lg font-extrabold">Explore</h2>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="icon" aria-label="Previous tool" onClick={() => api?.scrollPrev()} className="h-8 w-8 rounded-full"><ChevronLeft className="h-4 w-4" /></Button>
+            <Button type="button" variant="outline" size="icon" aria-label="Next tool" onClick={() => api?.scrollNext()} className="h-8 w-8 rounded-full"><ChevronRight className="h-4 w-4" /></Button>
+          </div>
+        </div>
+        <Carousel setApi={setApi} opts={{ align: "start", loop: true }} aria-label="Training tools">
+          <CarouselContent className="-ml-2">
+            {TOOLS.map(tool => <CarouselItem key={tool.id} className="basis-[88%] pl-2">
+              <Link to={tool.to as never} className="block">
+                <MobilePhotoCard image={tool.image} title={tool.title} eyebrow="Smarty Tools" description={tool.description} />
+              </Link>
+            </CarouselItem>)}
+          </CarouselContent>
+        </Carousel>
+        <div className="mobile-carousel-dots my-3 flex justify-center gap-1">
+          {TOOLS.map((tool, index) => <Button key={tool.id} size="icon" variant="ghost" aria-label={`Go to ${tool.title}`} aria-current={index === active ? "true" : undefined} onClick={() => api?.scrollTo(index)} className="h-8 w-8 rounded-full p-0">
+            <span className={index === active ? "h-2 w-2 rounded-full bg-brand-blue" : "h-2 w-2 rounded-full bg-muted-foreground/30"} />
+          </Button>)}
+        </div>
+      </div>
+
+      <div className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-3">
         {TOOLS.map((tool) => (
           <ToolCard key={tool.id} tool={tool} />
         ))}
