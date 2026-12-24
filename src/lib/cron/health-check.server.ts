@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CronJobConfig } from "@/lib/cron/jobs.server";
 import { localDateISO } from "@/lib/wod-cycle";
+import { coverAnswer, type CoverAnswer } from "@/lib/cron/cover-check";
 
 type DB = SupabaseClient;
 
@@ -191,31 +192,33 @@ export async function runHealthCheck(
     // Check a rolling sample so the nightly run stays fast but covers everything over time.
     const day = new Date().getUTCDate();
     const sample = withImage.filter((_, i) => i % 7 === day % 7).slice(0, 8);
-    const broken: string[] = [];
-    for (const row of sample) {
-      try {
+    // All sampled covers are asked at the same time and none is downloaded, so
+    // the check answers in a second or two however large the pictures are.
+    const answers = await Promise.all(
+      sample.map(async (row): Promise<CoverAnswer | "cover file missing"> => {
         // Covers we host ourselves are checked in storage, so the result does
         // not depend on which site is currently answering on the public domain.
         const match = row.image_url.match(/\/api\/public\/blog-cover\/([^/?#]+)$/);
-        if (match) {
+        if (!match) return coverAnswer(row.image_url);
+        try {
           const file = decodeURIComponent(match[1] as string);
           const { data: signed, error } = await db.storage
             .from("blog-images")
             .createSignedUrl(file, 120);
-          if (error || !signed?.signedUrl) {
-            broken.push(`${row.slug} (cover file missing)`);
-            continue;
-          }
-          const res = await fetch(signed.signedUrl, { method: "GET" });
-          if (!res.ok) broken.push(`${row.slug} (HTTP ${res.status})`);
-          continue;
+          if (error || !signed?.signedUrl) return "cover file missing";
+          return await coverAnswer(signed.signedUrl);
+        } catch {
+          return "unreachable";
         }
-        const res = await fetch(row.image_url, { method: "GET" });
-        if (!res.ok) broken.push(`${row.slug} (HTTP ${res.status})`);
-      } catch {
-        broken.push(`${row.slug} (unreachable)`);
-      }
-    }
+      }),
+    );
+    const broken: string[] = [];
+    let slow = 0;
+    sample.forEach((row, i) => {
+      const answer = answers[i] ?? "unreachable";
+      if (answer === "slow") slow += 1;
+      else if (answer !== "ok") broken.push(`${row.slug} (${answer})`);
+    });
 
     if (missing.length > 0 || broken.length > 0) {
       const parts = [
@@ -226,6 +229,11 @@ export async function runHealthCheck(
       ].filter(Boolean);
       return ["fail", `Blog covers need attention — ${parts.join("; ")}.`];
     }
+    if (slow > 0)
+      return [
+        "warn",
+        `All ${rows.length} published articles have a cover; ${slow} of ${sample.length} sampled picture(s) were slow to answer and will be checked again.`,
+      ];
     return [
       "pass",
       `All ${rows.length} published articles have a cover (${sample.length} verified tonight).`,
