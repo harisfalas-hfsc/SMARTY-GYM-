@@ -5,7 +5,7 @@ type Row = Record<string, unknown>;
 
 /** Tiny in-memory stand-in for the database client, enough for the weekly job. */
 function fakeDb(tables: Record<string, Row[]>) {
-  const unique: Record<string, string[]> = { notifications: ["user_id", "dedupe_key"], broadcast_email_sends: ["user_id", "dedupe_key"] };
+  const unique: Record<string, string[]> = { notifications: ["user_id", "dedupe_key"], broadcast_email_sends: ["user_id", "dedupe_key"], insights_inbox_sends: ["user_id", "week_start"] };
   const from = (table: string) => {
     const filters: ((r: Row) => boolean)[] = [];
     let mode: "select" | "update" = "select";
@@ -53,6 +53,7 @@ function world() {
     subscriptions: [{ user_id: "expired", status: "canceled", current_period_end: "2026-09-01T00:00:00Z" }],
     notifications: [] as Row[],
     broadcast_email_sends: [] as Row[],
+    insights_inbox_sends: [] as Row[],
   };
 }
 
@@ -78,6 +79,17 @@ describe("weekly Insights job", () => {
     expect(again).toMatchObject({ inbox: 0, emails: 0 });
     expect(sent.length).toBe(3);
     expect(t.notifications.length).toBe(4);
+  });
+
+  it("a report the member deleted from their inbox is never sent again", async () => {
+    const t = world();
+    const send: SendEmail = async () => undefined;
+    await runWeeklyInsights(fakeDb(t), { now: MONDAY_0700_NICOSIA, send });
+    // The member clears their inbox mid-week; that week's report must stay gone.
+    t.notifications = t.notifications.filter((n) => n.user_id !== "active");
+    const later = await runWeeklyInsights(fakeDb(t), { now: new Date("2026-10-14T04:00:00Z"), send });
+    expect(later.inbox).toBe(0);
+    expect(t.notifications.some((n) => n.user_id === "active")).toBe(false);
   });
 
   it("retry after an email failure delivers it once, without skipping that member", async () => {

@@ -208,7 +208,7 @@ export function memberDue(now: Date, tz: string, hour: number): boolean {
 /**
  * Weekly report, in each member's own timezone, from Monday at the configured
  * local hour. Inbox and email are tracked separately per member and week:
- * inbox = notifications(user_id, `insights-inbox:{week}`) — unique;
+ * inbox = insights_inbox_sends(user_id, week_start) — durable, so deleting the message never brings that week's report back;
  * email = broadcast_email_sends(user_id, `insights-email:{week}`) 'sending' → 'sent'.
  * A retry re-sends anything not 'sent' with the same Idempotency-Key, so a
  * crash after the provider accepted an email can never deliver it twice.
@@ -233,11 +233,14 @@ export async function runWeeklyInsights(
   const weeks = [...new Set(due.map((p) => p.week))];
   const { data: inboxRows } = await db.from("notifications").select("user_id,dedupe_key,body").in("dedupe_key", weeks.map(inboxKey)).limit(50000);
   const { data: emailRows } = await db.from("broadcast_email_sends").select("user_id,dedupe_key,state").in("dedupe_key", weeks.map(emailKey)).limit(50000);
-  const inboxDone = new Set(((inboxRows as { user_id: string; dedupe_key: string }[] | null) ?? []).map((r) => `${r.user_id}|${r.dedupe_key}`));
+  // The inbox delivery record lives in its own table, not in the message itself:
+  // a member who deletes the report from their inbox must not be sent it again.
+  const { data: inboxSentRows } = await db.from("insights_inbox_sends").select("user_id,week_start").in("week_start", weeks).limit(50000);
+  const inboxDone = new Set(((inboxSentRows as { user_id: string; week_start: string }[] | null) ?? []).map((r) => `${r.user_id}|${r.week_start}`));
   const emailSent = new Set(((emailRows as { user_id: string; dedupe_key: string; state: string }[] | null) ?? []).filter((r) => r.state === "sent").map((r) => `${r.user_id}|${r.dedupe_key}`));
 
   const pending = due.filter((p) => {
-    const needInbox = !inboxDone.has(`${p.id}|${inboxKey(p.week)}`);
+    const needInbox = !inboxDone.has(`${p.id}|${p.week}`);
     const needEmail = Boolean(p.email) && p.email_weekly_insights !== false && !emailSent.has(`${p.id}|${emailKey(p.week)}`);
     return needInbox || needEmail;
   });
@@ -252,10 +255,13 @@ export async function runWeeklyInsights(
       const i = (decodeInsightMessage(saved?.body ?? null).report ?? await loadWeeklyInsights(db, p.id, "previous", now)) as WeeklyInsights & { emailCharts?: { activity: string; load: string } };
       if (p.email && p.email_weekly_insights !== false && !i.emailCharts) i.emailCharts = await prepareEmailCharts(db, i);
       const first = String(p.display_name ?? "").trim().split(/\s+/)[0] || "there";
-      if (!inboxDone.has(`${p.id}|${inboxKey(p.week)}`)) {
+      if (!inboxDone.has(`${p.id}|${p.week}`)) {
         const content = insightsInboxContent(i, first);
         const { error } = await db.from("notifications").insert({ user_id: p.id, kind: "weekly_insights", title: content.title, body: content.body, dedupe_key: inboxKey(p.week) } as never);
         if (error && error.code !== "23505") throw new Error(error.message);
+        // Record the delivery even when the message row already existed, so a
+        // later delete from the inbox can never bring this week's report back.
+        await db.from("insights_inbox_sends").upsert({ user_id: p.id, week_start: p.week } as never, { onConflict: "user_id,week_start" });
         if (!error) {
           inbox++;
           const { sendPushToUsers } = await import("@/lib/push-notify.server");

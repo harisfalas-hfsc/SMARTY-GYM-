@@ -1,2 +1,3 @@
 - Weekly Insights are computed only by computeWeeklyInsights (compute.ts), shared by Logbook, inbox and Monday email; readiness is never part of it — why: all channels match and readiness is a live value, not a weekly one.
+- Weekly Insights inbox delivery is recorded in insights_inbox_sends(user_id, week_start), never in the notification row itself — why: a member who deletes the message from their inbox must not be sent that week's report again.
 - App/email charts use report-chart.ts geometry and stroke constants; emails use private signed PNGs — why: lightweight parity and email compatibility without exposing training data publicly.
