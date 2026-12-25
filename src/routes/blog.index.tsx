@@ -305,7 +305,7 @@ function BlogIndex() {
       )}
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-        {filtered.map((article) => {
+        {filtered.map((article, index) => {
           const read = isRead(article.slug);
           return (
             <Card
@@ -324,7 +324,8 @@ function BlogIndex() {
                       alt={`${article.title} — SmartyGym fitness blog`}
                       width={1280}
                       height={720}
-                      loading="lazy"
+                      loading={index === 0 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : "auto"}
                       decoding="async"
                       className="h-full w-full object-cover"
                     />

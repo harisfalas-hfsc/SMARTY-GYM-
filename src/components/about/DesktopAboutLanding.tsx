@@ -323,13 +323,19 @@ export function DesktopAboutLanding({ page = "home", workoutCount = 0 }: { page?
       <section className="relative h-[90vh] w-full overflow-hidden">
         <div className="absolute inset-0 bg-background" />
         {page === "home" ? (
+          <picture>
+          <source media="(min-width: 1024px)" srcSet={heroBarbell} />
           <img
-            src={heroBarbell}
+            src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
             alt=""
             aria-hidden="true"
+            width={1145}
+            height={763}
             loading="eager"
+            fetchPriority="high"
             className="absolute inset-0 h-full w-full object-cover"
           />
+          </picture>
         ) : heroSlides.map((src, i) => (
           <img
             key={src}

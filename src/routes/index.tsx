@@ -4,6 +4,8 @@ import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
 import { DesktopAboutLanding } from "@/components/about/DesktopAboutLanding";
 import { DesktopHomeStory } from "@/components/home/DesktopHomeStory";
 import { getFeaturedSmartyWorkouts, getSmartyWorkoutCounts } from "@/lib/smarty-workouts.functions";
+import desktopHero from "@/assets/about-desktop/hero-barbell-lift.jpg";
+import mobileHero from "@/assets/hero-wod-card.jpg";
 
 
 
@@ -50,7 +52,11 @@ export const Route = createFileRoute("/")({
         content: "https://smartygym.com/og-social.jpg",
       },
     ],
-    links: [{ rel: "canonical", href: "https://smartygym.com/" }],
+    links: [
+      { rel: "canonical", href: "https://smartygym.com/" },
+      { rel: "preload", as: "image", href: desktopHero, media: "(min-width: 1024px)", fetchPriority: "high" },
+      { rel: "preload", as: "image", href: mobileHero, media: "(min-width: 768px) and (max-width: 1023px)", fetchPriority: "high" },
+    ],
     scripts: [
       {
         type: "application/ld+json",

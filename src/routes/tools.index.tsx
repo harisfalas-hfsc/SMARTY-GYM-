@@ -178,9 +178,9 @@ function ToolsPage() {
         </div>
         <Carousel setApi={setApi} opts={{ align: "start", loop: true }} aria-label="Training tools">
           <CarouselContent className="-ml-2">
-            {TOOLS.map(tool => <CarouselItem key={tool.id} className="basis-[88%] pl-2">
+            {TOOLS.map((tool, index) => <CarouselItem key={tool.id} className="basis-[88%] pl-2">
               <Link to={tool.to as never} className="block">
-                <MobilePhotoCard image={tool.image} title={tool.title} eyebrow="Smarty Tools" description={tool.description} />
+                <MobilePhotoCard image={tool.image} title={tool.title} eyebrow="Smarty Tools" description={tool.description} priority={index === 0} />
               </Link>
             </CarouselItem>)}
           </CarouselContent>

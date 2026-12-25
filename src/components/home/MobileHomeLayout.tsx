@@ -50,8 +50,8 @@ export function MobileHomeLayout({ workoutCount, featured }: { workoutCount: num
     </div>
     <Carousel setApi={setApi} opts={{ align: "start", loop: true }} aria-label="Start training">
       <CarouselContent className="-ml-2">
-        {actions.map(action => <CarouselItem key={action.to} className="basis-[88%] pl-2">
-          <Link to={action.to} className="block"><MobilePhotoCard {...action} /></Link>
+        {actions.map((action, index) => <CarouselItem key={action.to} className="basis-[88%] pl-2">
+          <Link to={action.to} className="block"><MobilePhotoCard {...action} priority={index === 0} /></Link>
         </CarouselItem>)}
       </CarouselContent>
     </Carousel>

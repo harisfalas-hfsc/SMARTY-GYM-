@@ -99,13 +99,13 @@ function SmartyWorkoutsPage() {
         </div>
         <Carousel setApi={setMobileApi} opts={{ align: "start", loop: true }} aria-label="Workout categories">
           <CarouselContent className="-ml-2">
-            {SMARTY_WORKOUT_CATEGORIES.map((category) => {
+            {SMARTY_WORKOUT_CATEGORIES.map((category, index) => {
               const detail = CATEGORY_DETAILS[category];
               if (!detail) return null;
               return (
                 <CarouselItem key={category} className="basis-[88%] pl-2">
                   <Link to="/smarty-workouts/category/$category" params={{ category: categorySlug(category) }} className="block">
-                    <MobilePhotoCard image={detail.image} title={categoryLabel(category)} eyebrow={`${counts.byCategory[category] ?? 0} workouts`} description={detail.description} uniform />
+                    <MobilePhotoCard image={detail.image} title={categoryLabel(category)} eyebrow={`${counts.byCategory[category] ?? 0} workouts`} description={detail.description} uniform priority={index === 0} />
                   </Link>
                 </CarouselItem>
               );

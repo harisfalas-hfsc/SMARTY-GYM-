@@ -1,5 +1,10 @@
 # Roadmap
 
+## LCP loading improvements
+- [x] Measure real visitor p75 LCP and first-response times, inspect phone and desktop image requests.
+- [x] Prioritize first-screen photos, preload desktop/tablet homepage photos only on matching screens, and prevent hidden desktop/tablet hero requests from competing on phones. Preserve daily mobile workout photos without flashing the old feature cover, design, content and workout rules.
+- [x] Browser checked phone (394px), tablet (820px) and desktop (1280px): actual daily photo, correct eager/high priorities, no hidden desktop hero request on phones/tablets, working carousel navigation and first Blog cover. Screenshots inspected, all 726 tests pass and build OK. Real visitor p75 improvement is not yet measurable: publication and new readings required. First-response delays remain in the measured baseline and were not changed by this image-only optimization.
+
 ## Christmas and New Year greetings
 - [x] Two yearly greetings (25 December, 1 January) to every account at 09:00 in its own time zone: inbox, phone notification and matching email, no member opt-out, listed in Admin Cron jobs with switch, hour, editable message and history.
 - [x] 721 tests pass, build OK. Admin cards (ON, 09:00, standard message) and the inbox greeting with its button checked at 384 and 1280 wide; both emails rendered and inspected; read-only dry run over the 34 real accounts: all due at 09:00 Cyprus on each date, none today. No real greeting email or phone notification was sent. Publish required before 25 December.

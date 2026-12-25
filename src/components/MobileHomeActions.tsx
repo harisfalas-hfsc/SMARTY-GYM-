@@ -179,8 +179,10 @@ function TabletHomeActions({ showPricing, workoutCount, featured }: { showPricin
                   className="app-card flex flex-col overflow-hidden transition-all duration-300"
                 >
                   <div className="relative aspect-[16/8] w-full shrink-0 overflow-hidden">
+                    <picture>
+                    <source media="(min-width: 768px) and (max-width: 1023px)" srcSet={action.image} />
                     <img
-                      src={action.image}
+                      src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
                       alt={action.title}
                       width={1280}
                       height={640}
@@ -190,6 +192,7 @@ function TabletHomeActions({ showPricing, workoutCount, featured }: { showPricin
                       className="absolute inset-0 h-full w-full object-cover"
                       style={{ objectPosition: action.objectPosition ?? "center top" }}
                     />
+                    </picture>
                   </div>
                   <div className="flex flex-1 flex-col justify-center p-2 text-center">
                     <div className="mb-0.5 flex items-center justify-center gap-1.5">
