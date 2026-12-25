@@ -798,6 +798,25 @@ export type Database = {
           },
         ]
       }
+      insights_inbox_sends: {
+        Row: {
+          sent_at: string
+          user_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          sent_at?: string
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          sent_at?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
