@@ -6,8 +6,8 @@ export const THEME_STORAGE_KEY = "smartygym-theme";
 export const MOBILE_THEME_STORAGE_KEY = "smartygym-mobile-theme-v2";
 const MOBILE_QUERY = "(max-width: 1023px)";
 
-/** Desktop is dark-only; mobile defaults to dark and honors its saved choice. */
-export const THEME_INIT_SCRIPT = `(function(){var m=window.matchMedia('${MOBILE_QUERY}').matches;var d=true;try{if(m){var t=localStorage.getItem('${MOBILE_THEME_STORAGE_KEY}');d=t!=='light';}}catch(e){}document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';})();`;
+/** Desktop is dark-only; mobile defaults to light and honors its saved choice. */
+export const THEME_INIT_SCRIPT = `(function(){var m=window.matchMedia('${MOBILE_QUERY}').matches;var d=!m;try{if(m){var t=localStorage.getItem('${MOBILE_THEME_STORAGE_KEY}');d=t==='dark';}}catch(e){}document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';})();`;
 
 type ThemeContextValue = {
   theme: Theme;
@@ -26,9 +26,9 @@ function readStoredTheme(): Theme {
   if (!mobile) return "dark";
   try {
     const saved = localStorage.getItem(MOBILE_THEME_STORAGE_KEY);
-    return saved === "light" || saved === "dark" ? saved : "dark";
+    return saved === "light" || saved === "dark" ? saved : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 
