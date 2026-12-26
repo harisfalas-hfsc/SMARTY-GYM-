@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Membership visual identities
-- [x] Keep Monthly blue, distinguish Annual in gold and Lifetime in platinum on the pricing card, selector and action. Add a Lifetime Best value badge; preserve prices, access and checkout behavior.
+- [x] Keep Monthly blue, distinguish Annual in platinum and Lifetime in gold on the pricing card, selector and action. Keep the Lifetime Best value badge; preserve prices, access and checkout behavior.
 - [x] Checked all three selections at 360px and 384px mobile light/dark and 1280px desktop: correct price, matching distinct colors, Lifetime-only badge and no horizontal overflow. Screenshots inspected, build OK. Prices, membership access and payment logic untouched; no purchase attempted.
 
 ## LCP loading improvements

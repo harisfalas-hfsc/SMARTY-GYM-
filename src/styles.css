@@ -361,12 +361,12 @@
   --membership-platinum: oklch(0.84 0.025 250);
 }
 .pricing-membership[data-plan="annual"] {
-  --membership-plan-accent: var(--membership-gold);
-  --membership-plan-fill: var(--membership-gold-fill);
-}
-.pricing-membership[data-plan="lifetime"] {
   --membership-plan-accent: var(--membership-platinum);
   --membership-plan-fill: var(--membership-platinum-fill);
+}
+.pricing-membership[data-plan="lifetime"] {
+  --membership-plan-accent: var(--membership-gold);
+  --membership-plan-fill: var(--membership-gold-fill);
 }
 .pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) {
   --membership-shadow: 0 12px 36px -24px color-mix(in oklab, var(--membership-plan-accent) 45%, transparent);
