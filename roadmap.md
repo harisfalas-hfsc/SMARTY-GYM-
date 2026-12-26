@@ -1,5 +1,9 @@
 # Roadmap
 
+## Membership visual identities
+- [x] Keep Monthly blue, distinguish Annual in gold and Lifetime in platinum on the pricing card, selector and action. Add a Lifetime Best value badge; preserve prices, access and checkout behavior.
+- [x] Checked all three selections at 360px and 384px mobile light/dark and 1280px desktop: correct price, matching distinct colors, Lifetime-only badge and no horizontal overflow. Screenshots inspected, build OK. Prices, membership access and payment logic untouched; no purchase attempted.
+
 ## LCP loading improvements
 - [x] Measure real visitor p75 LCP and first-response times, inspect phone and desktop image requests.
 - [x] Prioritize first-screen photos, preload desktop/tablet homepage photos only on matching screens, and prevent hidden desktop/tablet hero requests from competing on phones. Preserve daily mobile workout photos without flashing the old feature cover, design, content and workout rules.

@@ -175,7 +175,7 @@ function PricingPage() {
         subtitle="Train with Smarty Coach every day. Pay monthly, yearly or once for life, with no add-ons and no upsells."
       />
 
-      <section className="app-card pricing-membership relative w-full overflow-hidden p-4 sm:p-8 lg:p-10" aria-label="SmartyGym membership">
+      <section className="app-card pricing-membership relative w-full overflow-hidden p-4 sm:p-8 lg:p-10" data-plan={shown} aria-label="SmartyGym membership">
         <div className="mb-6 flex items-center justify-center gap-2 text-sm font-bold text-foreground">
           <Crown className={cn("size-5", iconTone("membership"))} aria-hidden="true" />
           SmartyGym Premium
@@ -204,8 +204,11 @@ function PricingPage() {
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-10">
-          <div className="text-center lg:text-left" aria-live="polite" aria-atomic="true">
-            <p className="mb-3 text-sm font-semibold text-muted-foreground">{selectedPlan.name} membership</p>
+          <div className="pricing-price-area text-center lg:text-left" aria-live="polite" aria-atomic="true">
+            <div className="mb-3 flex min-h-6 flex-wrap items-center justify-center gap-2 lg:justify-start">
+              <p className="text-sm font-semibold text-muted-foreground">{selectedPlan.name} membership</p>
+              {shown === "lifetime" ? <span className="pricing-value-badge rounded-full border px-2.5 py-1 text-xs font-bold">Best value</span> : null}
+            </div>
             <div className="flex min-h-16 flex-wrap items-baseline justify-center gap-2 lg:justify-start">
               <span className="text-5xl font-extrabold text-foreground sm:text-6xl">{selectedPlan.price}</span>
               <span className="text-base text-muted-foreground">

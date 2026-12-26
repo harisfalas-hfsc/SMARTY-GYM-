@@ -348,6 +348,58 @@
 .pricing-subscribe {
   box-shadow: var(--membership-action-shadow);
 }
+/* Plan identities are presentation-only; all three retain the same access. */
+:root {
+  --membership-gold: oklch(0.48 0.095 80);
+  --membership-gold-fill: oklch(0.8 0.13 85);
+  --membership-platinum: oklch(0.43 0.035 250);
+  --membership-platinum-fill: oklch(0.84 0.025 250);
+  --membership-metal-ink: oklch(0.22 0.025 250);
+}
+.dark {
+  --membership-gold: oklch(0.8 0.13 85);
+  --membership-platinum: oklch(0.84 0.025 250);
+}
+.pricing-membership[data-plan="annual"] {
+  --membership-plan-accent: var(--membership-gold);
+  --membership-plan-fill: var(--membership-gold-fill);
+}
+.pricing-membership[data-plan="lifetime"] {
+  --membership-plan-accent: var(--membership-platinum);
+  --membership-plan-fill: var(--membership-platinum-fill);
+}
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) {
+  --membership-shadow: 0 12px 36px -24px color-mix(in oklab, var(--membership-plan-accent) 45%, transparent);
+  --membership-action-shadow: 0 6px 20px -10px color-mix(in oklab, var(--membership-plan-accent) 65%, transparent);
+  border-color: color-mix(in oklab, var(--membership-plan-accent) 55%, var(--color-coach-line));
+}
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"])::before {
+  background: var(--membership-plan-accent);
+}
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) .pricing-price-area {
+  padding: 1rem;
+  background-color: color-mix(in oklab, var(--membership-plan-accent) 8%, var(--membership-surface));
+  outline: 1px solid color-mix(in oklab, var(--membership-plan-accent) 35%, transparent);
+  border-radius: var(--radius-card);
+}
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) .pricing-price-area .text-primary {
+  color: var(--membership-plan-accent);
+}
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) button[aria-pressed="true"],
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) .pricing-subscribe {
+  background-color: var(--membership-plan-fill);
+  color: var(--membership-metal-ink);
+  border-color: var(--membership-plan-accent);
+}
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) button[aria-pressed="true"]:hover,
+.pricing-membership:is([data-plan="annual"], [data-plan="lifetime"]) .pricing-subscribe:hover {
+  background-color: color-mix(in oklab, var(--membership-plan-fill) 90%, var(--membership-metal-ink));
+}
+.pricing-value-badge {
+  background-color: var(--membership-plan-fill);
+  border-color: var(--membership-plan-accent);
+  color: var(--membership-metal-ink);
+}
 .coach-promo { border: 1.5px solid var(--brand-blue); border-radius: var(--radius-card); background: linear-gradient(90deg, color-mix(in oklab, var(--brand-blue) 10%, var(--card)), var(--card)); box-shadow: 0 6px 18px -10px color-mix(in oklab, var(--brand-blue) 60%, transparent); }
 .coach-floor { --card: var(--color-coach-card); }
 /* Desktop light mode: clean white page and the original soft card borders. */
