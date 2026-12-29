@@ -1,5 +1,9 @@
 # Roadmap
 
+## Coach generation allowance
+- [x] Make administrators unlimited, count only completed Coach generations for members and load current Admin Rules allowance in Account, FAQ, Terms and support replies.
+- [x] All 756 tests pass and compilation passed. Actual administrator Account shows Unlimited; FAQ and Terms show the current allowance 2. Changed allowances 4, 5 and 6 and Coach-only counting are exercised by regression tests, not live setting changes. Independent review clean. No real workouts generated or settings changed; publish required.
+
 ## Account and Lifetime messages
 - [x] Add once-only first verified account welcome, Premium invitation and pricing link, and independent Lifetime purchase confirmation for new buyers and upgrades; matching inbox, admin automation and existing email design.
 - [x] Verified eligibility, delayed verification, retry/deduplication and switches with tests; both templates inspected at 384px and desktop, prices/links/no overflow checked. Actual Admin shows both switches ON. Both clearly labelled email examples accepted for the owner personal Gmail, Lifetime acceptance also confirmed in managed logs. No purchase, account welcome flag or membership changed in testing. Automatic live triggers require publication and a future verified signup/payment.

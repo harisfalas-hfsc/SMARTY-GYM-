@@ -11,6 +11,7 @@ export type AccessLike = {
   premium: boolean;
   missingProfileFields: string[];
   generationsLeftToday: number;
+  generationsUnlimited?: boolean;
   generationsLimit: number;
 };
 
@@ -72,7 +73,7 @@ export function capabilitiesFrom(access: AccessLike): Capabilities {
   const membership = membershipGate(access);
 
   const quota: Capability | null =
-    profile === null && membership === null && access.generationsLeftToday <= 0
+    profile === null && membership === null && !access.generationsUnlimited && access.generationsLeftToday <= 0
       ? {
           allowed: false,
           action: "none",

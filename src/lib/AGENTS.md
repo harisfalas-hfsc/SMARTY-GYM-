@@ -14,3 +14,5 @@
 
 - Account/Lifetime messages share membership-message-content; account upgrade invitations use the existing Resend sender, Lifetime receipts use managed sending, and service-owned app_metadata records completion independently of deletable inbox rows. Why: promotional mail is separated from action-only sending and retries cannot repeat completed welcomes.
 - Monthly/Annual switches are Stripe subscription schedules built only by plan-switch.server.ts (current phase kept, next phase at period end, no proration) with rules in plan-switch.ts; the request is mirrored on the subscription row (pending_price_id/pending_change_at) and cleared by the payments webhook — why: no mid-period charges or refunds, and My account and reminders read one saved state.
+
+- Coach allowance uses the service-owned completed generation ledger scoped to the authenticated user; administrator exemption is server-verified and public copy receives only the current numeric Admin Rules allowance. Why: saved copies and manual builds cannot consume Coach quota, and public pages never expose private settings.

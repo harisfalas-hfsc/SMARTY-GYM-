@@ -1,3 +1,4 @@
+import { coachAllowanceText } from "@/lib/coach-allowance";
 /**
  * Deterministic (zero AI credits) support answering machine.
  *
@@ -269,10 +270,11 @@ const RULES: Rule[] = [
   },
 ];
 
-const WOD_AND_MANUAL_GENERATION_BODY =
-  "No. Workout of the Day mode and manual Smarty Coach generation cannot be used at the same time.\n\n" +
-  "Workout of the Day already creates your two workouts for the day automatically: one equipment workout and one bodyweight workout. Those two workouts are your daily pair, so manual generation is paused while Workout of the Day mode is active.\n\n" +
-  "If you prefer to create your own two workouts with the Smarty Coach questionnaire, unsubscribe from Workout of the Day mode first. You can switch between the two options, but you cannot receive the two automatic Workout of the Day workouts and generate two additional workouts on the same day.";
+function wodAndManualGenerationBody(limit: number) {
+  return "Yes. You can use Workout of the Day and create your own Smarty Coach workouts on the same day.\n\n" +
+    `Your membership includes ${coachAllowanceText(limit)}. Workout of the Day does not count against this allowance, and you do not need to unsubscribe from it.\n\n` +
+    "Build It Yourself sessions and saved copies of existing workouts do not use your Coach allowance.";
+}
 
 const ESCALATION_BODY =
   "Thank you for the additional details. We have forwarded your request to the administrator, who will reply here and by email shortly.\n\n" +
@@ -284,7 +286,7 @@ export function escalationMessage(): string {
 }
 
 /** Pure keyword classifier — returns the best confident answer or null. */
-export function classifySupportMessage(subject: string, message: string): AutoAnswer | null {
+export function classifySupportMessage(subject: string, message: string, dailyGenerationLimit = 2): AutoAnswer | null {
   const text = `${subject ?? ""} \n ${message ?? ""}`.toLowerCase();
   if (text.trim().length < 3) return null;
 
@@ -304,7 +306,7 @@ export function classifySupportMessage(subject: string, message: string): AutoAn
     return {
       topic: "subscription",
       label: "Workout of the Day or manual workouts",
-      body: WOD_AND_MANUAL_GENERATION_BODY,
+      body: wodAndManualGenerationBody(dailyGenerationLimit),
       score: 10,
     };
   }
@@ -320,5 +322,8 @@ export function classifySupportMessage(subject: string, message: string): AutoAn
   }
   // Require at least one strong hit (2) or two weak hits before answering.
   if (!best || best.score < 2) return null;
+  if (best.topic === "subscription") {
+    best.body += `\n\nYour membership includes ${coachAllowanceText(dailyGenerationLimit)}, plus unlimited Build It Yourself sessions. Workout of the Day does not use your Coach allowance.`;
+  }
   return best;
 }

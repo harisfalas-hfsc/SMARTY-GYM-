@@ -72,7 +72,7 @@ function Account() {
   const { user, displayName } = useAuth();
   const [count, setCount] = useState<number | null>(null);
   const [premium, setPremium] = useState<boolean | null>(null);
-  const [quota, setQuota] = useState<{ used: number; limit: number } | null>(null);
+  const [quota, setQuota] = useState<{ used: number; limit: number; unlimited: boolean } | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const { freeAccessMode } = useFreeAccessMode();
@@ -89,7 +89,7 @@ function Account() {
     try {
       const access = await loadRemote("account:access", () => getMyAccessState(), user?.id);
       setPremium(access.premium);
-      setQuota({ used: access.generationsUsedToday, limit: access.generationsLimit });
+      setQuota({ used: access.generationsUsedToday, limit: access.generationsLimit, unlimited: access.generationsUnlimited });
     } catch {
       setPremium(false);
     }
@@ -301,9 +301,11 @@ function Account() {
           {premium ? (
             <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
               <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              Includes {quota?.limit ?? 2} coach workout generations per day plus your Workout of
-              the Day
-              {quota ? ` — ${Math.max(0, quota.limit - quota.used)} left today.` : "."}
+              {quota?.unlimited || membership?.isAdmin
+                ? "Unlimited Smarty Coach workout generations, plus your Workout of the Day."
+                : quota
+                  ? `Includes ${quota.limit} Smarty Coach workout generations per day, plus your Workout of the Day. ${Math.max(0, quota.limit - quota.used)} left today.`
+                  : "Checking your daily Coach allowance…"}
             </p>
           ) : null}
 

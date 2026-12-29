@@ -43,6 +43,21 @@ describe("capabilitiesFrom", () => {
     expect(caps.workoutOfTheDay.allowed).toBe(true);
   });
 
+  it("allows administrators to generate after the member allowance is exhausted", () => {
+    expect(capabilitiesFrom({ ...base, generationsUnlimited: true, generationsLeftToday: 0 }).generateWorkout.allowed).toBe(true);
+  });
+
+  it("keeps administrator health and profile requirements", () => {
+    const access = { ...base, generationsUnlimited: true, generationsLeftToday: 0 };
+    expect(capabilitiesFrom({ ...access, healthAcknowledged: false }).generateWorkout.action).toBe("profile");
+    expect(capabilitiesFrom({ ...access, profileComplete: false }).generateWorkout.action).toBe("profile");
+  });
+
+  it.each([4, 5, 6])("enforces the configured member allowance %i", (limit) => {
+    expect(capabilitiesFrom({ ...base, generationsLimit: limit, generationsLeftToday: 1 }).generateWorkout.allowed).toBe(true);
+    expect(capabilitiesFrom({ ...base, generationsLimit: limit, generationsLeftToday: 0 }).generateWorkout.allowed).toBe(false);
+  });
+
   it("treats free access mode (premium true) exactly like a paid member", () => {
     expect(capabilitiesFrom({ ...base, premium: true }).community.allowed).toBe(true);
   });

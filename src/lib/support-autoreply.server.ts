@@ -32,7 +32,9 @@ export async function autoRespondToSupportMessage(input: {
       .eq("thread_id", threadId)
       .eq("sender", "user");
 
-    const answer = classifySupportMessage(subject, message);
+    const { getWorkoutRules } = await import("@/lib/settings.server");
+    const { dailyGenerationLimit } = await getWorkoutRules();
+    const answer = classifySupportMessage(subject, message, dailyGenerationLimit);
     const tooManyRounds = (inboundCount ?? 1) >= 3;
     const escalated = !answer || tooManyRounds;
     const body = escalated ? escalationMessage() : `${answer?.body ?? ""}\n\n${REPLY_FOOTER}`;

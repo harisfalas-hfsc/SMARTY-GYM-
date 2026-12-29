@@ -1,3 +1,5 @@
+import { getCoachAllowance } from "@/lib/coach-allowance.functions";
+import { coachAllowanceText } from "@/lib/coach-allowance";
 import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
 import { createFileRoute } from "@tanstack/react-router";
 import { CircleHelp } from "lucide-react";
@@ -16,7 +18,7 @@ const TITLE = "SmartyGym FAQ — Smarty Coach, workouts & training";
 const DESCRIPTION =
   "SmartyGym answers: Workout of the Day, Smarty Workouts, Smarty Ritual, Create Your Own Workout, Smarty Coach, training load, readiness, check-ins, progress and membership from €6.99/month, €49.99/year or €119.99 Lifetime.";
 
-const itemsWithWorkoutCount = (workoutCount: number): { q: string; a: string }[] => [
+const itemsWithWorkoutCount = (workoutCount: number, dailyGenerationLimit: number): { q: string; a: string }[] => [
   {
     q: "What is SmartyGym?",
     a: "An online gym with ready workouts and Create Your Own Workout: choose Smarty Coach to build around your answers, or Build It Yourself from the Exercise Library.",
@@ -39,7 +41,7 @@ const itemsWithWorkoutCount = (workoutCount: number): { q: string; a: string }[]
   },
   {
     q: "What's included in the subscription?",
-    a: "Every ready Smarty Workout — more than 530 across nine categories — open to train, the daily Workout of the Day, up to 2 Smarty Coach-built workouts per day plus unlimited Build It Yourself sessions, the daily Smarty Ritual, Smarty Check-ins and your full logbook: progress tracking, Training Load, Insights and every workout you've created. The training tools, the blog articles and the Exercise Library stay free for everyone; membership unlocks the training itself.",
+    a: `Every ready Smarty Workout, more than 530 across nine categories, open to train, the daily Workout of the Day, ${coachAllowanceText(dailyGenerationLimit)} plus unlimited Build It Yourself sessions, the daily Smarty Ritual, Smarty Check-ins and your full logbook: progress tracking, Training Load, Insights and every workout you've created. The training tools, the blog articles and the Exercise Library stay free for everyone; membership unlocks the training itself.`,
   },
   {
     q: "What are Smarty Workouts?",
@@ -192,8 +194,8 @@ function groupItems(items: { q: string; a: string }[]) {
   return groups.filter((g) => g.items.length);
 }
 
-function visibleItems(freeAccessMode: boolean, workoutCount: number) {
-  const items = itemsWithWorkoutCount(workoutCount);
+function visibleItems(freeAccessMode: boolean, workoutCount: number, dailyGenerationLimit: number) {
+  const items = itemsWithWorkoutCount(workoutCount, dailyGenerationLimit);
   return freeAccessMode
     ? items.filter(
         (it) =>
@@ -203,13 +205,13 @@ function visibleItems(freeAccessMode: boolean, workoutCount: number) {
     : items;
 }
 
-const jsonLd = (freeAccessMode: boolean, workoutCount: number) => ({
+const jsonLd = (freeAccessMode: boolean, workoutCount: number, dailyGenerationLimit: number) => ({
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "FAQPage",
       "@id": `${URL}#faq`,
-      mainEntity: groupItems(visibleItems(freeAccessMode, workoutCount)).flatMap((g) => g.items).map((it) => ({
+      mainEntity: groupItems(visibleItems(freeAccessMode, workoutCount, dailyGenerationLimit)).flatMap((g) => g.items).map((it) => ({
         "@type": "Question",
         name: it.q,
         acceptedAnswer: { "@type": "Answer", text: it.a },
@@ -226,13 +228,15 @@ const jsonLd = (freeAccessMode: boolean, workoutCount: number) => ({
 });
 
 export const Route = createFileRoute("/faq")({
+  staleTime: 0,
   loader: async () => {
+    const allowance = await getCoachAllowance();
     try {
       const { getFreeAccessMode } = await import("@/lib/free-access.functions");
       const [access, counts] = await Promise.all([getFreeAccessMode(), getSmartyWorkoutCounts()]);
-      return { ...access, workoutCount: counts.total };
+      return { ...access, ...allowance, workoutCount: counts.total };
     } catch {
-      return { freeAccessMode: false, workoutCount: 0 };
+      return { freeAccessMode: false, ...allowance, workoutCount: 0 };
     }
   },
   head: ({ loaderData }) => ({
@@ -251,7 +255,7 @@ export const Route = createFileRoute("/faq")({
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify(jsonLd(loaderData?.freeAccessMode ?? false, loaderData?.workoutCount ?? 0)),
+        children: JSON.stringify(jsonLd(loaderData?.freeAccessMode ?? false, loaderData?.workoutCount ?? 0, loaderData?.dailyGenerationLimit ?? 0)),
       },
     ],
   }),
@@ -260,8 +264,8 @@ export const Route = createFileRoute("/faq")({
 
 function FAQ() {
   const { freeAccessMode } = useFreeAccessMode();
-  const { workoutCount } = Route.useLoaderData();
-  const groups = groupItems(visibleItems(freeAccessMode, workoutCount));
+  const { workoutCount, dailyGenerationLimit } = Route.useLoaderData();
+  const groups = groupItems(visibleItems(freeAccessMode, workoutCount, dailyGenerationLimit));
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-12 lg:max-w-7xl lg:px-10 lg:py-16 xl:max-w-[1440px]">
       <PageHeader

@@ -15,6 +15,8 @@ export type AccessState = {
   missingProfileFields: string[];
   /** Manual (coach) generations already used today. */
   generationsUsedToday: number;
+  /** Server-verified administrator exemption; profile and safety checks still apply. */
+  generationsUnlimited: boolean;
   /** Manual generations included per day with an active membership. */
   generationsLimit: number;
   generationsLeftToday: number;
@@ -146,16 +148,11 @@ export async function getAccessStateForUser(
 
   const timezone = (row?.["timezone"] as string) || "Europe/Athens";
   let generationsUsedToday = 0;
-  try {
-    const { count } = await db
-      .from("workouts")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .eq("is_wod", false)
-      .gte("created_at", startOfLocalDayIso(timezone));
-    generationsUsedToday = count ?? 0;
-  } catch {
-    generationsUsedToday = 0;
+  if (!isAdmin) {
+    // This ledger is service-owned. Read only this authenticated user's aggregate.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { countCoachGenerations } = await import("@/lib/coach-allowance.server");
+    generationsUsedToday = await countCoachGenerations(supabaseAdmin as never, userId, startOfLocalDayIso(timezone));
   }
 
   let wasPremium = Boolean(subscription || activeGift);
@@ -191,6 +188,7 @@ export async function getAccessStateForUser(
 
 
     generationsUsedToday,
+    generationsUnlimited: isAdmin,
     generationsLimit: dailyLimit,
     generationsLeftToday: Math.max(0, dailyLimit - generationsUsedToday),
   };

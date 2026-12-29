@@ -1,15 +1,19 @@
+import { getCoachAllowance } from "@/lib/coach-allowance.functions";
+import { coachAllowanceText } from "@/lib/coach-allowance";
 import { createFileRoute } from "@tanstack/react-router";
 import { FileText } from "lucide-react";
 import { LegalLayout } from "@/components/LegalLayout";
 import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
 
 export const Route = createFileRoute("/terms")({
+  staleTime: 0,
   loader: async () => {
+    const allowance = await getCoachAllowance();
     try {
       const { getFreeAccessMode } = await import("@/lib/free-access.functions");
-      return await getFreeAccessMode();
+      return { ...await getFreeAccessMode(), ...allowance };
     } catch {
-      return { freeAccessMode: false };
+      return { freeAccessMode: false, ...allowance };
     }
   },
   head: ({ loaderData }) => ({
@@ -25,6 +29,8 @@ export const Route = createFileRoute("/terms")({
         property: "og:description",
         content: "Legal terms for using the SmartyGym personalised training service.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:url", content: "https://smartygym.com/terms" },
     ],
     links: [{ rel: "canonical", href: "https://smartygym.com/terms" }],
@@ -39,6 +45,7 @@ export const Route = createFileRoute("/terms")({
 });
 
 function Terms() {
+  const { dailyGenerationLimit } = Route.useLoaderData();
   const { freeAccessMode } = useFreeAccessMode();
   return (
     <LegalLayout title="Terms & Conditions" icon={<FileText className="h-5 w-5" />}>
@@ -107,7 +114,7 @@ function Terms() {
             <li>
               SmartyGym offers three paid memberships with identical access: Monthly at{" "}
               <strong>€6.99 per month</strong>, Annual at <strong>€49.99 per year</strong> and
-              Lifetime at <strong>€119.99, paid once</strong>. Each one gives you access to up to 2 generated workouts per day, the full exercise
+              Lifetime at <strong>€119.99, paid once</strong>. Each one gives you access to {coachAllowanceText(dailyGenerationLimit)}, unlimited Build It Yourself sessions, the Workout of the Day, the full exercise
               library, our training tools, and your workout logbook.
             </li>
             <li>

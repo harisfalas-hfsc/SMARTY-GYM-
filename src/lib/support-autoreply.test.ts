@@ -9,9 +9,9 @@ describe("support auto-responder", () => {
     );
 
     expect(answer?.label).toBe("Workout of the Day or manual workouts");
-    expect(answer?.body).toContain("cannot be used at the same time");
-    expect(answer?.body).toContain("one equipment workout and one bodyweight workout");
-    expect(answer?.body).toContain("manual generation is paused");
+    expect(answer?.body).toContain("on the same day");
+    expect(answer?.body).toContain("does not count against this allowance");
+    expect(answer?.body).not.toContain("manual generation is paused");
   });
 
   it("recognises alternative wording for the same question", () => {
@@ -22,6 +22,13 @@ describe("support auto-responder", () => {
 
     expect(answer?.topic).toBe("subscription");
     expect(answer?.score).toBe(10);
+  });
+
+  it.each([4, 5, 6])("uses the configured allowance %i in support answers", (limit) => {
+    const answer = classifySupportMessage("WOD", "Can I generate another workout?", limit);
+    expect(answer?.body).toContain(`up to ${limit} Smarty Coach-built workouts per day`);
+    const membership = classifySupportMessage("Membership", "What does my premium membership include?", limit);
+    expect(membership?.body).toContain(`up to ${limit} Smarty Coach-built workouts per day`);
   });
 
   it("keeps a general WOD question on the WOD explanation", () => {
