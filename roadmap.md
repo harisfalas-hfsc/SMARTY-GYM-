@@ -1,5 +1,10 @@
 # Roadmap
 
+## Browser notifications and account deletion warning
+- [x] Show the reason browser notifications cannot be enabled beneath the switch; add Monthly, Annual and Lifetime deletion warnings to My account and its confirmation.
+- [x] Checked the actual administrator account on a mobile screen without deleting anything. Six focused tests and all 762 tests pass; build OK.
+- [ ] Browser notifications need the Firebase connection updated with Include web push and the public browser values. The owner declined the connection update prompt; no device delivery verified.
+
 ## Coach generation allowance
 - [x] Make administrators unlimited, count only completed Coach generations for members and load current Admin Rules allowance in Account, FAQ, Terms and support replies.
 - [x] All 756 tests pass and compilation passed. Actual administrator Account shows Unlimited; FAQ and Terms show the current allowance 2. Changed allowances 4, 5 and 6 and Coach-only counting are exercised by regression tests, not live setting changes. Independent review clean. No real workouts generated or settings changed; publish required.
