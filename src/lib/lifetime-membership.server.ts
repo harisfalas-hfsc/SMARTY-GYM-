@@ -78,6 +78,10 @@ export async function fulfillLifetimeMembership(db: any, session: any, env: Stri
         // No end date: Lifetime never expires and never renews.
         current_period_end: null,
         cancel_at_period_end: false,
+        // Lifetime replaces any scheduled Monthly/Annual switch.
+        pending_price_id: null,
+        pending_change_at: null,
+        pending_set_at: null,
         environment: env,
         last_event_at: typeof eventCreated === "number" ? eventCreated : null,
         updated_at: now,

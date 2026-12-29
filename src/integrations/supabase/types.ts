@@ -3399,6 +3399,9 @@ export type Database = {
           environment: string
           id: string
           last_event_at: number | null
+          pending_change_at: string | null
+          pending_price_id: string | null
+          pending_set_at: string | null
           premium_welcome_sent_at: string | null
           price_id: string | null
           product_id: string | null
@@ -3419,6 +3422,9 @@ export type Database = {
           environment?: string
           id?: string
           last_event_at?: number | null
+          pending_change_at?: string | null
+          pending_price_id?: string | null
+          pending_set_at?: string | null
           premium_welcome_sent_at?: string | null
           price_id?: string | null
           product_id?: string | null
@@ -3438,6 +3444,9 @@ export type Database = {
           environment?: string
           id?: string
           last_event_at?: number | null
+          pending_change_at?: string | null
+          pending_price_id?: string | null
+          pending_set_at?: string | null
           premium_welcome_sent_at?: string | null
           price_id?: string | null
           product_id?: string | null

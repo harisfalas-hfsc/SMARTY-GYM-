@@ -785,6 +785,13 @@
       "when": 1797938633992,
       "tag": "0111_subscriptions_amount_cents",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1798539418799,
+      "tag": "0112_subscription_pending_plan_switch",
+      "breakpoints": true
     }
   ]
 }

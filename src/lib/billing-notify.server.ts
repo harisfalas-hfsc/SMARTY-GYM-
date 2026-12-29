@@ -43,6 +43,8 @@ export interface RenewalRow {
   current_period_end: string | null;
   price_id: string | null;
   amount_cents: number | null;
+  /** Monthly or Annual the member moves to at this renewal, when a switch is scheduled. */
+  pending_price_id?: string | null;
 }
 
 export interface RenewalReminder {
@@ -68,6 +70,20 @@ export function renewalReminderFor(row: RenewalRow, now: number): RenewalReminde
   const msLeft = end - now;
   if (msLeft < 0 || msLeft > 3 * DAY_MS) return null;
   const when = formatDate(row.current_period_end);
+  const next = planOfPriceId(row.pending_price_id);
+  if (next && planRenews(next) && next !== plan) {
+    // A scheduled switch: the member is charged the new membership's price on that day.
+    const membership = planNotice(next);
+    const tomorrow = msLeft <= DAY_MS;
+    return {
+      stage: tomorrow ? "1d" : "3d",
+      title: tomorrow ? "Your membership renews tomorrow" : "Your membership renews in 3 days",
+      body: `As you asked, your membership switches to the ${membership} on ${when}. Your card on file will be charged automatically on that day. If you'd like to keep your current membership or update your card, you can do it any time from My account.`,
+      when,
+      membership,
+      dedupeKey: `renew-${tomorrow ? "1d" : "3d"}:${row.current_period_end}`,
+    };
+  }
   const membership = planNotice(plan, row.amount_cents);
   if (msLeft <= DAY_MS) {
     return {
@@ -103,7 +119,7 @@ export async function runRenewalReminders(db: DB): Promise<number> {
   for (let from = 0; ; from += 1000) {
     const { data, error } = await db
       .from("subscriptions")
-      .select("user_id,current_period_end,status,cancel_at_period_end,price_id,amount_cents")
+      .select("user_id,current_period_end,status,cancel_at_period_end,price_id,amount_cents,pending_price_id")
       .eq("provider", "stripe")
       .in("status", ["active", "trialing"])
       .eq("cancel_at_period_end", false)

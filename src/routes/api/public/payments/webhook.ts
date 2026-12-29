@@ -42,7 +42,7 @@ async function upsertSubscription(subscription: any, env: StripeEnv, eventCreate
 
   const { data: existing } = await supabase
     .from("subscriptions")
-    .select("id,user_id,last_event_at")
+    .select("id,user_id,last_event_at,pending_price_id,pending_set_at")
     .eq("provider", "stripe")
     .eq("environment", env)
     .eq("provider_subscription_id", subscription.id)
@@ -54,7 +54,14 @@ async function upsertSubscription(subscription: any, env: StripeEnv, eventCreate
     const prev = Number(existing.last_event_at) || 0;
     const next = Number(row.last_event_at) || 0;
     if (prev && next && next < prev) return;
-    const { error } = await supabase.from("subscriptions").update(row).eq("id", existing.id);
+    // A scheduled Monthly/Annual switch is cleared once it happened or was removed.
+    const { pendingSwitchAfterEvent } = await import("@/lib/plan-switch.server");
+    const clearSwitch =
+      pendingSwitchAfterEvent(existing, { priceId: row.price_id, hasSchedule: Boolean(subscription.schedule), created: eventCreated }) === "clear";
+    const { error } = await supabase
+      .from("subscriptions")
+      .update(clearSwitch ? { ...row, pending_price_id: null, pending_change_at: null, pending_set_at: null } : row)
+      .eq("id", existing.id);
     if (error) throw new Error(`Subscription update failed: ${error.message}`);
     savedUserId = existing.user_id;
   } else {
@@ -73,7 +80,7 @@ async function upsertSubscription(subscription: any, env: StripeEnv, eventCreate
     // A member has one Stripe row; replace an older one (e.g. after a cancelled plan).
     const { error: insertError } = await supabase
       .from("subscriptions")
-      .upsert({ ...row, user_id: userId }, { onConflict: "user_id,provider" });
+      .upsert({ ...row, user_id: userId, pending_price_id: null, pending_change_at: null, pending_set_at: null }, { onConflict: "user_id,provider" });
     if (insertError) throw new Error(`Subscription save failed: ${insertError.message}`);
   }
 

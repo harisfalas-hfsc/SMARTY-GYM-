@@ -23,11 +23,15 @@ import {
   getMyMembership,
   createPortalSession,
   setMembershipCancellation,
+  scheduleMembershipSwitch,
+  cancelMembershipSwitch,
   type MyMembership,
 } from "@/utils/payments.functions";
 import { getStripeEnvironment, paymentsConfigured } from "@/lib/stripe";
 import { MEMBERSHIP_PLANS, MEMBERSHIP_PRICE_SUMMARY as PRICE_SUMMARY, planPriceLabel } from "@/lib/membership-plans";
 import { formatDateLong } from "@/lib/date-format";
+import { switchNotice, switchTargetFor } from "@/lib/plan-switch";
+import { AppConfirmDialog } from "@/components/ui/app-dialog";
 import { useFreeAccessMode } from "@/hooks/useFreeAccessMode";
 import { MembershipCheckoutDialog } from "@/components/MembershipCheckoutDialog";
 import { toast } from "sonner";
@@ -76,6 +80,9 @@ function Account() {
   const [portalBusy, setPortalBusy] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [lifetimeOpen, setLifetimeOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
+  const [switchBusy, setSwitchBusy] = useState(false);
 
 
   const refresh = useCallback(async () => {
@@ -139,6 +146,46 @@ function Account() {
       setCancelBusy(false);
     }
   }
+
+  async function scheduleSwitch() {
+    const target = switchTargetFor(membership?.plan ?? null);
+    if (!target) return;
+    setSwitchBusy(true);
+    try {
+      const result = await scheduleMembershipSwitch({ data: { target, environment: getStripeEnvironment() } });
+      if ("error" in result) throw new Error(result.error);
+      toast.success(switchNotice(target, formatDateLong(new Date(result.changeAt))));
+      setSwitchOpen(false);
+      await refreshMembership();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not schedule the switch");
+    } finally {
+      setSwitchBusy(false);
+    }
+  }
+
+  async function undoSwitch() {
+    setSwitchBusy(true);
+    try {
+      const result = await cancelMembershipSwitch({ data: { environment: getStripeEnvironment() } });
+      if ("error" in result) throw new Error(result.error);
+      toast.success("Switch cancelled. Your membership stays as it is.");
+      await refreshMembership();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not cancel the switch");
+    } finally {
+      setSwitchBusy(false);
+    }
+  }
+
+  const switchTarget = switchTargetFor(membership?.plan ?? null);
+  const pendingPlan = membership?.pendingPlan ?? null;
+  const pendingLabel = membership?.pendingChangeAt ? formatDateLong(new Date(membership.pendingChangeAt)) : null;
+  const canSwitch =
+    premium === true &&
+    Boolean(membership?.hasBilling) &&
+    Boolean(switchTarget) &&
+    (membership?.status === "active" || membership?.status === "trialing");
 
   const renewLabel = membership?.currentPeriodEnd
     ? formatDateLong(new Date(membership.currentPeriodEnd))
@@ -243,6 +290,8 @@ function Account() {
                   ? "Lifetime member. Everything is yours forever, with every future workout and update. Nothing more to pay."
                   : membership?.cancelAtPeriodEnd
                   ? `Your membership is active but set to end${renewLabel ? ` on ${renewLabel}` : ""}. You keep full access until then.`
+                  : pendingPlan
+                  ? `${switchNotice(pendingPlan, pendingLabel ?? renewLabel)} You keep full access the whole time.`
                   : `Your membership renews automatically every ${membership?.plan === "annual" ? "year" : "month"}${renewLabel ? `, next payment on ${renewLabel}` : ""}. Cancel anytime.`
                 : membership?.provider && membership.currentPeriodEnd
                   ? `Your ${membership.provider === "admin_grant" ? "complimentary membership" : membership.provider === "smarty_gift" ? "Smarty Gift" : "membership"} ended on ${formatDateLong(new Date(membership.currentPeriodEnd))}. Subscribe to continue with full access.`
@@ -272,6 +321,48 @@ function Account() {
                     ? "Resume membership"
                     : "Cancel membership"}
               </Button>
+            </div>
+          ) : null}
+
+          {canSwitch && switchTarget ? (
+            <div className="mt-5 border-t border-border pt-4">
+              <p className="font-bold">Change membership</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {pendingPlan
+                  ? `Switch to ${MEMBERSHIP_PLANS[pendingPlan].name} is scheduled${pendingLabel ? ` for ${pendingLabel}` : ""}.`
+                  : membership?.cancelAtPeriodEnd
+                    ? "Resume your membership to switch between Monthly and Annual. You can still move to Lifetime now."
+                    : `Switching to ${MEMBERSHIP_PLANS[switchTarget].name} starts when your paid ${membership?.plan === "annual" ? "year" : "month"} ends${renewLabel ? `, on ${renewLabel}` : ""}. Nothing is charged today.`}
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {pendingPlan ? (
+                  <Button variant="secondary" className="h-12 rounded-2xl" disabled={switchBusy} onClick={() => void undoSwitch()}>
+                    {switchBusy ? "Saving…" : `Keep ${membership?.plan ? MEMBERSHIP_PLANS[membership.plan].name : "current membership"}`}
+                  </Button>
+                ) : membership?.cancelAtPeriodEnd ? null : (
+                  <Button variant="secondary" className="h-12 rounded-2xl" disabled={switchBusy} onClick={() => setSwitchOpen(true)}>
+                    Switch to {MEMBERSHIP_PLANS[switchTarget].name} · {planPriceLabel(switchTarget)}
+                  </Button>
+                )}
+                <Button className="h-12 rounded-2xl" onClick={() => setLifetimeOpen(true)}>
+                  Switch to Lifetime · {MEMBERSHIP_PLANS.lifetime.price} once
+                </Button>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Lifetime starts the moment you pay and your renewals stop automatically. Days left on your current
+                membership are not refunded.
+              </p>
+              <AppConfirmDialog
+                open={switchOpen}
+                onOpenChange={setSwitchOpen}
+                title={`Switch to ${MEMBERSHIP_PLANS[switchTarget].name}?`}
+                description={`Your ${membership?.plan ? MEMBERSHIP_PLANS[membership.plan].name : "current"} membership stays active until ${renewLabel ?? "the end of your paid period"}. On that day your card is charged ${planPriceLabel(switchTarget)} and your ${MEMBERSHIP_PLANS[switchTarget].name} membership begins. Nothing is charged today, and you can cancel the switch any time before then.`}
+                confirmLabel={`Switch to ${MEMBERSHIP_PLANS[switchTarget].name}`}
+                cancelLabel="Not now"
+                busy={switchBusy}
+                onConfirm={scheduleSwitch}
+              />
+              <MembershipCheckoutDialog open={lifetimeOpen} onOpenChange={setLifetimeOpen} plan="lifetime" />
             </div>
           ) : null}
         </section>

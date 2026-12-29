@@ -7,6 +7,7 @@ import {
   getStripeErrorMessage,
 } from "@/lib/stripe.server";
 import { MEMBERSHIP_PLANS, type MembershipPlan, planNotice, planOfPriceId } from "@/lib/membership-plans";
+import { type SwitchTarget, planSwitchBlocker } from "@/lib/plan-switch";
 
 type CheckoutSessionResult = { clientSecret: string } | { error: string };
 type PortalSessionResult = { url: string } | { error: string };
@@ -85,7 +86,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
           error:
             current.status === "past_due" || current.status === "paused"
               ? "Your membership is waiting for a payment. Use “Update card, invoices & cancel” in My account to pay it — no new membership is needed."
-              : "You already have an active membership.",
+              : "You already have an active membership. To switch between Monthly and Annual, open My account.",
         };
       }
 
@@ -186,6 +187,9 @@ export type MyMembership = {
   plan: MembershipPlan | null;
   /** What this member actually pays, in cents; null when unknown. */
   amountCents: number | null;
+  /** Monthly or Annual the member will move to at the end of the paid period; null when none. */
+  pendingPlan?: SwitchTarget | null;
+  pendingChangeAt?: string | null;
 };
 
 /** The signed-in member's own membership record, used by the account page. */
@@ -201,7 +205,7 @@ export const getMyMembership = createServerFn({ method: "GET" })
     const isAdmin = Boolean(adminRow);
     const { data } = await context.supabase
       .from("subscriptions")
-      .select("provider,status,cancel_at_period_end,current_period_end,provider_customer_id,price_id,amount_cents")
+      .select("provider,status,cancel_at_period_end,current_period_end,provider_customer_id,price_id,amount_cents,pending_price_id,pending_change_at")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -223,10 +227,13 @@ export const getMyMembership = createServerFn({ method: "GET" })
           provider_customer_id?: string | null;
           price_id?: string | null;
           amount_cents?: number | null;
+          pending_price_id?: string | null;
+          pending_change_at?: string | null;
         }
       | null;
 
     const plan = row?.provider === "stripe" ? (planOfPriceId(row?.price_id) ?? "monthly") : null;
+    const pending = plan && plan !== "lifetime" ? planOfPriceId(row?.pending_price_id) : null;
     return {
       // Lifetime has nothing to renew, cancel or update.
       hasBilling: Boolean(row?.provider_customer_id && row?.provider === "stripe" && plan !== "lifetime"),
@@ -237,6 +244,8 @@ export const getMyMembership = createServerFn({ method: "GET" })
       isAdmin,
       plan,
       amountCents: row?.amount_cents ?? null,
+      pendingPlan: pending === "monthly" || pending === "annual" ? (pending === plan ? null : pending) : null,
+      pendingChangeAt: row?.pending_change_at ?? null,
     };
   });
 
@@ -271,7 +280,101 @@ export const setMembershipCancellation = createServerFn({ method: "POST" })
 
     try {
       const stripe = createStripeClient(data.environment);
+      if (data.cancel) {
+        // A membership that is ending cannot also be waiting to switch.
+        const { releasePlanSwitch, savePendingSwitch } = await import("@/lib/plan-switch.server");
+        if (await releasePlanSwitch(stripe, subId)) {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          await savePendingSwitch(supabaseAdmin, subId, null);
+        }
+      }
       await stripe.subscriptions.update(subId, { cancel_at_period_end: data.cancel });
+      return { ok: true };
+    } catch (error) {
+      return { error: getStripeErrorMessage(error) };
+    }
+  });
+
+type OwnSubscription = {
+  provider_subscription_id: string | null;
+  status: string | null;
+  cancel_at_period_end: boolean | null;
+  price_id: string | null;
+  pending_price_id: string | null;
+};
+
+async function ownSubscription(supabase: any, userId: string, environment: StripeEnv): Promise<OwnSubscription | null> {
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .select("provider_subscription_id,status,cancel_at_period_end,price_id,pending_price_id")
+    .eq("user_id", userId)
+    .eq("provider", "stripe")
+    .eq("environment", environment)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as OwnSubscription | null) ?? null;
+}
+
+/**
+ * Schedules the member's own move between Monthly and Annual. Nothing is
+ * charged now: the membership they paid for runs to its last day, then the new
+ * one starts and is charged in full.
+ */
+export const scheduleMembershipSwitch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { target: SwitchTarget; environment: StripeEnv }) => {
+    if (data.target !== "monthly" && data.target !== "annual") throw new Error("Invalid membership");
+    if (data.environment !== "sandbox" && data.environment !== "live") throw new Error("Invalid environment");
+    return data;
+  })
+  .handler(async ({ data, context }): Promise<{ ok: true; changeAt: string } | { error: string }> => {
+    const { isFreeAccessMode } = await import("@/lib/free-access.server");
+    if (await isFreeAccessMode()) return { error: "All content is currently free for signed-in members." };
+
+    const row = await ownSubscription(context.supabase, context.userId, data.environment);
+    const blocker = planSwitchBlocker(
+      {
+        plan: row?.provider_subscription_id ? planOfPriceId(row.price_id) ?? "monthly" : null,
+        status: row?.status ?? null,
+        cancelAtPeriodEnd: Boolean(row?.cancel_at_period_end),
+      },
+      data.target,
+    );
+    if (blocker) return { error: blocker };
+    const subId = row?.provider_subscription_id;
+    if (!subId) return { error: "No active membership found" };
+
+    try {
+      const stripe = createStripeClient(data.environment);
+      const { schedulePlanSwitch, savePendingSwitch } = await import("@/lib/plan-switch.server");
+      const { changeAt } = await schedulePlanSwitch(stripe, subId, data.target);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await savePendingSwitch(supabaseAdmin, subId, { target: data.target, changeAt });
+      return { ok: true, changeAt };
+    } catch (error) {
+      return { error: getStripeErrorMessage(error) };
+    }
+  });
+
+/** Removes the member's own scheduled switch, so they stay on the membership they have now. */
+export const cancelMembershipSwitch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: { environment: StripeEnv }) => {
+    if (data.environment !== "sandbox" && data.environment !== "live") throw new Error("Invalid environment");
+    return data;
+  })
+  .handler(async ({ data, context }): Promise<{ ok: true } | { error: string }> => {
+    const row = await ownSubscription(context.supabase, context.userId, data.environment);
+    const subId = row?.provider_subscription_id;
+    if (!subId || planOfPriceId(row?.price_id) === "lifetime") return { error: "No scheduled change found" };
+    try {
+      const stripe = createStripeClient(data.environment);
+      const { releasePlanSwitch, savePendingSwitch } = await import("@/lib/plan-switch.server");
+      await releasePlanSwitch(stripe, subId);
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      await savePendingSwitch(supabaseAdmin, subId, null);
       return { ok: true };
     } catch (error) {
       return { error: getStripeErrorMessage(error) };
