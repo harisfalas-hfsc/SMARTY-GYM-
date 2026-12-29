@@ -19,6 +19,7 @@ import {
 import { DailyCoachingSettings } from "@/components/DailyCoachingSettings";
 import { getMyAccessState } from "@/lib/access.functions";
 import { deleteMyAccount } from "@/lib/account.functions";
+import { deleteAccountWarnings } from "@/lib/delete-account-warning";
 import {
   getMyMembership,
   createPortalSession,
@@ -205,6 +206,12 @@ function Account() {
       setCount(c);
     })();
   }, [user?.id]);
+
+  const deleteWarnings = deleteAccountWarnings({
+    premium: premium === true,
+    plan: membership?.plan ?? null,
+    isAdmin: membership?.isAdmin === true,
+  });
 
   async function removeAccount() {
     setDeleteBusy(true);
@@ -452,6 +459,11 @@ function Account() {
         <p className="mt-1 text-sm text-muted-foreground">
           This permanently removes your profile, workouts, logbook and notifications.
         </p>
+        <ul className="mt-3 space-y-1.5 rounded-xl border border-destructive/40 px-3 py-2.5 text-sm text-foreground" data-testid="delete-warnings">
+          {deleteWarnings.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="ghost" className="mt-5 h-12 w-full rounded-2xl text-destructive">
@@ -462,7 +474,7 @@ function Account() {
             <AlertDialogHeader>
               <AlertDialogTitle>Delete your account?</AlertDialogTitle>
               <AlertDialogDescription>
-                This cannot be undone. Type DELETE to confirm.
+                {deleteWarnings[0]} This cannot be undone. Type DELETE to confirm.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <Input

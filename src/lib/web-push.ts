@@ -19,6 +19,29 @@ export type PushResult =
   | { status: "registered"; token: string }
   | { status: "not-configured" | "unsupported" | "open-in-new-tab" | "denied" };
 
+export type PushBlocker = "not-configured" | "unsupported" | "open-in-new-tab" | "denied";
+
+/** Why browser notifications cannot be turned on right now; null when they can. Never prompts. */
+export function pushBlockerFor(state: { configured: boolean; supported: boolean; framed: boolean; permission: string }): PushBlocker | null {
+  if (!state.configured) return "not-configured";
+  if (!state.supported) return "unsupported";
+  if (state.framed) return "open-in-new-tab";
+  if (state.permission === "denied") return "denied";
+  return null;
+}
+
+/** Browser-only: reads this device's state for pushBlockerFor. */
+export function currentPushBlocker(): PushBlocker | null {
+  const { vapidKey, firebase } = config();
+  const supported = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  return pushBlockerFor({
+    configured: Boolean(firebase.apiKey && firebase.projectId && firebase.appId && firebase.messagingSenderId && vapidKey),
+    supported,
+    framed: window.top !== window.self,
+    permission: supported ? Notification.permission : "default",
+  });
+}
+
 export function storedPushToken(): string | null {
   try { return localStorage.getItem(STORE); } catch { return null; }
 }
