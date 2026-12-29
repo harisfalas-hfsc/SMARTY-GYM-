@@ -16,6 +16,8 @@ export type CronJobKey =
   | "seo-refresh"
   | "health-check"
   | "error-alerts"
+  | "account-welcome"
+  | "lifetime-confirmation"
   | "premium-welcome"
   | "generate-weekly-blog-article"
   | "blog-email-broadcast"
@@ -68,6 +70,22 @@ export interface CronJobDefinition {
 }
 
 export const CRON_JOBS: CronJobDefinition[] = [
+  {
+    key: "account-welcome", label: "New account welcome",
+    description: "Welcomes each new verified account once, with a matching inbox message, Premium benefits and the pricing link. The upgrade invitation email uses the existing Resend sender.",
+    timing: "continuous", timingNote: "At the first verified sign-in for accounts created after this automation was introduced, even if email verification was delayed. Existing accounts are not sent a welcome retrospectively.",
+    sends: [{ title: "Welcome to SmartyGym!", body: "Your account is ready. Explore all features and Monthly, Annual or Lifetime membership, with the pricing-page link." }],
+    channels: ["member-email", "in-app"], instant: true, timeEditable: false, contentEditable: false,
+    defaults: { enabled: true, hour: 0, minute: 0 },
+  },
+  {
+    key: "lifetime-confirmation", label: "Lifetime purchase confirmation",
+    description: "Confirms every successful Lifetime purchase, including an upgrade from Monthly or Annual, once per payment by email and inbox. Independent of the first Premium welcome.",
+    timing: "continuous", timingNote: "Immediately after the payment is confirmed and any earlier SmartyGym recurring payments have stopped. Failed processing retries with the payment event.",
+    sends: [{ title: "Your SmartyGym Lifetime membership is confirmed", body: "Paid once, no renewals, all features and all future workouts and updates included." }],
+    channels: ["member-email", "in-app"], instant: true, timeEditable: false, contentEditable: false,
+    defaults: { enabled: true, hour: 0, minute: 0 },
+  },
   {
     key: "smarty-gift-reminders", label: "Smarty Gift reminders",
     description: "Reminds recipients about their unclaimed gift after three days, then every seven days. Gifts never expire before activation. Claiming or choosing Stop gift reminders ends reminders. Existing accounts also receive a matching inbox message.",

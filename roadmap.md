@@ -1,5 +1,9 @@
 # Roadmap
 
+## Account and Lifetime messages
+- [x] Add once-only first verified account welcome, Premium invitation and pricing link, and independent Lifetime purchase confirmation for new buyers and upgrades; matching inbox, admin automation and existing email design.
+- [x] Verified eligibility, delayed verification, retry/deduplication and switches with tests; both templates inspected at 384px and desktop, prices/links/no overflow checked. Actual Admin shows both switches ON. Both clearly labelled email examples accepted for the owner personal Gmail, Lifetime acceptance also confirmed in managed logs. No purchase, account welcome flag or membership changed in testing. Automatic live triggers require publication and a future verified signup/payment.
+
 ## Membership visual identities
 - [x] Keep Monthly blue, distinguish Annual in platinum and Lifetime in gold on the pricing card, selector and action. Keep the Lifetime Best value badge; preserve prices, access and checkout behavior.
 - [x] Checked all three selections at 360px and 384px mobile light/dark and 1280px desktop: correct price, matching distinct colors, Lifetime-only badge and no horizontal overflow. Screenshots inspected, build OK. Prices, membership access and payment logic untouched; no purchase attempted.

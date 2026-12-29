@@ -98,6 +98,9 @@ export async function fulfillLifetimeMembership(db: any, session: any, env: Stri
     env,
   });
 
+  const { sendLifetimeConfirmation } = await import("./membership-messages.server");
+  await sendLifetimeConfirmation(db, { userId, paymentId, amountCents: typeof session.amount_total === "number" ? session.amount_total : MEMBERSHIP_PLANS.lifetime.cents });
+
   const { sendFirstPremiumWelcome } = await import("@/lib/premium-welcome.server");
   await sendFirstPremiumWelcome({ db, userId });
 

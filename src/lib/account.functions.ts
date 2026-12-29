@@ -84,14 +84,17 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
  */
 export const announceNewSignup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<{ ok: true }> => {
+  .handler(async ({ context }): Promise<{ ok: boolean }> => {
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data } = await supabaseAdmin.auth.admin.getUserById(context.userId);
       const u = data?.user;
-      if (!u?.created_at || Date.now() - new Date(u.created_at).getTime() > 2 * 86400000) {
+      if (!u?.created_at) {
         return { ok: true };
       }
+      const { sendAccountWelcome } = await import("./membership-messages.server");
+      await sendAccountWelcome(supabaseAdmin, u);
+      if (Date.now() - new Date(u.created_at).getTime() > 2 * 86400000) return { ok: true };
       const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
       const name = (meta.full_name as string) || (meta.name as string) || "";
       const provider = (u.app_metadata?.provider as string) || "email";
@@ -103,8 +106,9 @@ export const announceNewSignup = createServerFn({ method: "POST" })
         link: "https://smartygym.com/admin",
         dedupeKey: `new-signup-${context.userId}`,
       });
-    } catch {
-      /* alerts never block sign-in */
+    } catch (error) {
+      console.error("[signup-welcome]", error);
+      return { ok: false };
     }
     return { ok: true };
   });

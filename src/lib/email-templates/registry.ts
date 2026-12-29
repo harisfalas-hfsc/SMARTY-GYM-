@@ -1,3 +1,5 @@
+import { template as accountWelcome } from './account-welcome'
+import { template as lifetimeConfirmation } from './lifetime-confirmation'
 import type { ComponentType } from 'react'
 import { template as adminAlert } from './admin-alert'
 import { template as cronReport } from './cron-report'
@@ -30,6 +32,8 @@ export interface TemplateEntry {
  * Template registry — maps template names to their React Email components.
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
+  'account-welcome': accountWelcome,
+  'lifetime-confirmation': lifetimeConfirmation,
   'smarty-gift': smartyGift,
   'admin-alert': adminAlert,
   'contact-confirmation': contactConfirmation,

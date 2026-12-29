@@ -11,3 +11,5 @@
 - Lifetime is a one-time payment saved as the member's stripe subscription row (price membership_lifetime, no period end) by lifetime-membership.server.ts from the payments webhook, which also stops that member's renewing SmartyGym subscriptions — why: every existing access check and paid-member rule covers it with no second access path.
 
 - Blog article author/brand attribution (titles, descriptions, key phrases, author schema, AI guide lines, profile hasPart) comes only from src/lib/seo/blog-author.ts — why: every article names Haris Falas and SmartyGym the same way everywhere.
+
+- Account/Lifetime messages share membership-message-content; account upgrade invitations use the existing Resend sender, Lifetime receipts use managed sending, and service-owned app_metadata records completion independently of deletable inbox rows. Why: promotional mail is separated from action-only sending and retries cannot repeat completed welcomes.

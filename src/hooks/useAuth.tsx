@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { isSupabaseConfigured } from "@/integrations/supabase/config";
 import type { Session, User } from "@supabase/supabase-js";
+import { ACCOUNT_WELCOME_START } from "@/lib/membership-message-content";
 import { isOnline } from "@/lib/connectivity";
 
 type ProfileSummary = {
@@ -73,16 +74,17 @@ export function useAuth() {
     // Tell the owner about brand-new accounts (server ignores accounts older than 2 days).
     function maybeAnnounce(authUser: User | null) {
       if (!authUser?.created_at) return;
-      if (Date.now() - new Date(authUser.created_at).getTime() > 2 * 86400000) return;
+      if (new Date(authUser.created_at).getTime() < ACCOUNT_WELCOME_START && Date.now() - new Date(authUser.created_at).getTime() > 2 * 86400000) return;
       const key = `smarty:signup-announced:${authUser.id}`;
       try {
         if (localStorage.getItem(key)) return;
-        localStorage.setItem(key, "1");
+
       } catch {
         /* ignore */
       }
       void import("@/lib/account.functions")
         .then(({ announceNewSignup }) => announceNewSignup())
+        .then((result) => { if (result.ok) { try { localStorage.setItem(key, "1"); } catch { /* optional cache */ } } })
         .catch(() => undefined);
     }
 
