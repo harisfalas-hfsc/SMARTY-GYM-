@@ -1,8 +1,9 @@
 # Roadmap
 
 ## Greek introduction video
-- [x] Generated male Greek narration from the exact supplied script; audio decodes successfully and is delivered for owner review. Pronunciation, completeness and pacing await listening approval.
-- [ ] After the owner approves pronunciation and pacing, capture matching mobile app screens and render vertical 9:16 with exact Greek captions synchronized to narration.
+- [x] Generated male Greek narration from the exact supplied script; audio decodes successfully and is delivered for owner review. Owner approved narration and ten-part storyboard. All 819 caption words checked in the timed sketch preview.
+- [ ] Prepare realistic cinematic previews and obtain footage spending approval.
+- [ ] Combine approved footage, founder portrait and matching mobile screens in a vertical film with synchronized original Greek captions.
 
 ## Browser notifications and account deletion warning
 - [x] Show the reason browser notifications cannot be enabled beneath the switch; add Monthly, Annual and Lifetime deletion warnings to My account and its confirmation.
