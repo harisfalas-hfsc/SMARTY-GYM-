@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Greek introduction video
-- [ ] Generate the exact supplied script with the selected male Greek voice and deliver audio for listening.
+- [x] Generated male Greek narration from the exact supplied script; audio decodes successfully and is delivered for owner review. Pronunciation, completeness and pacing await listening approval.
 - [ ] After the owner approves pronunciation and pacing, capture matching mobile app screens and render vertical 9:16 with exact Greek captions synchronized to narration.
 
 ## Browser notifications and account deletion warning
