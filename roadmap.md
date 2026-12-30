@@ -1,5 +1,9 @@
 # Roadmap
 
+## Greek introduction video
+- [ ] Generate the exact supplied script with the selected male Greek voice and deliver audio for listening.
+- [ ] After the owner approves pronunciation and pacing, capture matching mobile app screens and render vertical 9:16 with exact Greek captions synchronized to narration.
+
 ## Browser notifications and account deletion warning
 - [x] Show the reason browser notifications cannot be enabled beneath the switch; add Monthly, Annual and Lifetime deletion warnings to My account and its confirmation.
 - [x] Checked the actual administrator account on a mobile screen without deleting anything. Six focused tests and all 762 tests pass; build OK.
