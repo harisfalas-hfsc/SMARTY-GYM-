@@ -3,7 +3,7 @@
 ## Greek introduction video
 - [x] Generated male Greek narration from the exact supplied script; audio decodes successfully and is delivered for owner review. Owner approved narration and ten-part storyboard. All 819 caption words checked in the timed sketch preview.
 - [x] Realistic previews and render approved. Ten HD clips generated without retries. 113 caption cues verified against all 819 original words.
-- [ ] Combine approved footage, founder portrait and matching mobile screens in a vertical film with synchronized original Greek captions.
+- [x] Delivered 320-second 1080x1920 H.264/AAC film with ten approved generated clips, founder portrait, moving app screens and 113 exact-script Greek caption cues. All 7680 frames decoded and all scene samples visually inspected; no paid retries. Full subjective narration/visual sync awaits owner viewing.
 
 ## Browser notifications and account deletion warning
 - [x] Show the reason browser notifications cannot be enabled beneath the switch; add Monthly, Annual and Lifetime deletion warnings to My account and its confirmation.
