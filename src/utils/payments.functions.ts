@@ -8,6 +8,7 @@ import {
 } from "@/lib/stripe.server";
 import { MEMBERSHIP_PLANS, type MembershipPlan, planNotice, planOfPriceId } from "@/lib/membership-plans";
 import { type SwitchTarget, planSwitchBlocker } from "@/lib/plan-switch";
+import { giftMembershipStatus } from "@/lib/gifts/expiry";
 
 type CheckoutSessionResult = { clientSecret: string } | { error: string };
 type PortalSessionResult = { url: string } | { error: string };
@@ -213,10 +214,10 @@ export const getMyMembership = createServerFn({ method: "GET" })
 
     const { data: gift, error: giftError } = await context.supabase.from("smarty_gifts").select("premium_ends_at")
       .eq("recipient_id", context.userId).eq("environment", "live").eq("status", "claimed")
-      .gt("premium_ends_at", new Date().toISOString()).limit(1).maybeSingle();
+      .order("premium_ends_at", {ascending:false}).limit(1).maybeSingle();
     if (giftError) throw new Error(giftError.message);
     const liveSubscription = data && ["active", "trialing", "past_due"].includes(data.status) && (!data.current_period_end || Date.parse(data.current_period_end) > Date.now());
-    if (gift && !liveSubscription) return { hasBilling: false, status: "active", provider: "smarty_gift", cancelAtPeriodEnd: false, currentPeriodEnd: gift.premium_ends_at, isAdmin, plan: null, amountCents: null };
+    if (gift?.premium_ends_at && !liveSubscription) return { hasBilling: false, status: giftMembershipStatus(gift.premium_ends_at), provider: "smarty_gift", cancelAtPeriodEnd: false, currentPeriodEnd: gift.premium_ends_at, isAdmin, plan: null, amountCents: null };
 
     const row = data as
       | {

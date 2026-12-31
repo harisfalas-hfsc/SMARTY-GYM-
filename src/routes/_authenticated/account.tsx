@@ -305,6 +305,12 @@ function Account() {
                   : "You don't have an active membership yet. Subscribe to unlock Smarty Coach, Workout of the Day and your full history."}
           </p>
 
+          {!membership?.isAdmin && membership?.provider === "smarty_gift" && (
+            <Button asChild className="mt-4 h-12 rounded-2xl">
+              <Link to="/pricing">Explore Premium memberships</Link>
+            </Button>
+          )}
+
           {premium ? (
             <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
               <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -403,6 +409,10 @@ function Account() {
               <p className="text-sm text-muted-foreground">
                 {membership?.isAdmin
                   ? "Administrator account — nothing to pay or manage."
+                  : membership?.provider === "smarty_gift"
+                  ? premium
+                    ? `Your Smarty Gift lasts until ${renewLabel}. No card on file and no automatic renewal.`
+                    : `Your Smarty Gift ended on ${renewLabel}. Explore Monthly, Annual or Lifetime to continue.`
                   : premium && membership?.provider === "admin_grant"
                   ? `Complimentary member — active until ${renewLabel ?? "—"}. No card on file.`
                   : premium && membership?.plan === "lifetime"

@@ -1,5 +1,9 @@
 # Roadmap
 
+## Smarty Gift expiry and continuation
+- [x] Add paired ending and ended notices with independent email/inbox completion, existing hourly scheduler and Admin on/off plus Run now; skip subscribed members and administrators, honor suppression and gift email opt-out, never change billing.
+- [x] My account retains the expired gift date and pricing action. All 778 tests pass; previews and isolated expired-member responses checked at 384px and 1280px, actual administrator account unchanged and real empty Admin run succeeds. Switch tested off/on and restored ON. No real gifts exist, so no real recipient email/push delivery exercised; publish required.
+
 ## Greek introduction video
 - [x] Generated male Greek narration from the exact supplied script; audio decodes successfully and is delivered for owner review. Owner approved narration and ten-part storyboard. All 819 caption words checked in the timed sketch preview.
 - [x] Realistic previews and render approved. Ten HD clips generated without retries. 113 caption cues verified against all 819 original words.

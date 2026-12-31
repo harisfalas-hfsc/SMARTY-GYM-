@@ -159,6 +159,14 @@ export const adminRunCronJob = createServerFn({ method: "POST" })
           return { status: r.status, summary: r.summary, emailed: true };
         }
 
+        if (data.key === "smarty-gift-expiry") {
+          const config = await getCronConfig(db, "smarty-gift-expiry");
+          const { runGiftExpiryNotices } = await import("@/lib/gifts/expiry.server");
+          const result = await runGiftExpiryNotices(db, config);
+          await recordRun(db, {jobKey:"smarty-gift-expiry",status:result.status,changed:result.changed,summary:result.summary,details:{failures:result.failures},trigger:"manual"});
+          return {status:result.status,summary:result.summary};
+        }
+
         if (data.key === "smarty-gift-reminders") {
           const config = await getCronConfig(db, "smarty-gift-reminders");
           const { runGiftReminders } = await import("@/lib/gifts/service.server");

@@ -7,6 +7,7 @@
  */
 
 export type CronJobKey =
+  | "smarty-gift-expiry"
   | "smarty-gift-reminders"
   | "daily-motivation"
   | "wod-selection"
@@ -70,6 +71,14 @@ export interface CronJobDefinition {
 }
 
 export const CRON_JOBS: CronJobDefinition[] = [
+  {
+    key: "smarty-gift-expiry", label: "Smarty Gift ending and ended",
+    description: "Sends one notice during the final three days of a claimed gift and one within 24 hours after it ends. Email and inbox invite the recipient to explore Monthly, Annual and Lifetime. Already-subscribed members and administrators are skipped; no automatic charge.",
+    timing: "continuous", timingNote: "Checked hourly using each gift's activation-based end time. Delivery may be up to one hour after becoming due; failed channels retry up to three checks independently. Older expired gifts are not messaged retrospectively.",
+    sends: [{title:"Your Smarty Gift is coming to an end",body:"End date, all three membership options, no automatic charge and Explore Premium memberships."},{title:"Your Smarty Gift has ended",body:"Your account and Logbook remain saved. Choose a membership only if you want to continue."}],
+    channels: ["member-email","in-app"], timeEditable: false, contentEditable: false, runnable: true,
+    defaults: {enabled:true,hour:0,minute:0},
+  },
   {
     key: "account-welcome", label: "New account welcome",
     description: "Welcomes each new verified account once, with a matching inbox message, Premium benefits and the pricing link. The upgrade invitation email uses the existing Resend sender.",

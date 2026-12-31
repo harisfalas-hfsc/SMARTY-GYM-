@@ -66,6 +66,23 @@ export const Route = createFileRoute("/api/public/hooks/daily-run")({
         // Per-member hourly jobs keep their original once-an-hour rhythm.
         const firstTickOfHour = new Date().getUTCMinutes() < 5;
 
+        if (jobs["smarty-gift-expiry"]?.enabled && firstTickOfHour) {
+          try {
+            const { runGiftExpiryNotices } = await import("@/lib/gifts/expiry.server");
+            const result = await runGiftExpiryNotices(db, jobs["smarty-gift-expiry"]);
+            if (result.changed || result.status === "failed") {
+              await recordRun(db, {jobKey:"smarty-gift-expiry",status:result.status,changed:result.changed,summary:result.summary,details:{failures:result.failures}});
+            } else {
+              await recordDailyHeartbeat(db, "smarty-gift-expiry", result.summary);
+            }
+            failures.push(...result.failures.map(message => `gift-expiry:${message}`));
+          } catch (e) {
+            const message = e instanceof Error ? e.message : "Gift expiry notices failed";
+            failures.push(`gift-expiry:${message}`);
+            await recordRun(db, {jobKey:"smarty-gift-expiry",status:"failed",summary:message});
+          }
+        }
+
         if (motivationOn && firstTickOfHour) {
           const { data, error } = await db
             .from("profiles")

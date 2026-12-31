@@ -18,6 +18,7 @@ import { template as membershipRenewal } from './membership-renewal'
 import { template as premiumWelcome } from './premium-welcome'
 import { template as userActivityReport } from './user-activity-report'
 import { template as smartyGift } from './smarty-gift'
+import { template as giftExpiry } from './gift-expiry'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -35,6 +36,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'account-welcome': accountWelcome,
   'lifetime-confirmation': lifetimeConfirmation,
   'smarty-gift': smartyGift,
+  'gift-expiry': giftExpiry,
   'admin-alert': adminAlert,
   'contact-confirmation': contactConfirmation,
   'cron-report': cronReport,

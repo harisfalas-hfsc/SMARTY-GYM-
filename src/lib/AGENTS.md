@@ -16,3 +16,5 @@
 - Monthly/Annual switches are Stripe subscription schedules built only by plan-switch.server.ts (current phase kept, next phase at period end, no proration) with rules in plan-switch.ts; the request is mirrored on the subscription row (pending_price_id/pending_change_at) and cleared by the payments webhook — why: no mid-period charges or refunds, and My account and reminders read one saved state.
 
 - Coach allowance uses the service-owned completed generation ledger scoped to the authenticated user; administrator exemption is server-verified and public copy receives only the current numeric Admin Rules allowance. Why: saved copies and manual builds cannot consume Coach quota, and public pages never expose private settings.
+
+- Gift expiry notices use the existing hourly dispatcher and service-only gift_expiry_sends for leased, independent inbox/email completion; invitation email uses Resend with suppression and gift opt-out. Why: deleting inbox notices cannot resend them and membership invitations stay outside action-only email sending.

@@ -1,0 +1,1 @@
+REVOKE ALL ON public.gift_expiry_sends FROM anon, authenticated; GRANT ALL ON public.gift_expiry_sends TO service_role;

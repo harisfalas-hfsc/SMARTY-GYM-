@@ -757,6 +757,10 @@ export function AdminCronTab() {
               <Play className="mr-2 h-4 w-4" />Run due gift reminders now
             </Button>}
 
+            {def.key === "smarty-gift-expiry" && <Button size="sm" variant="outline" disabled={busy === def.key || !enabled} onClick={() => void runNow(def.key, false)}>
+              <Play className="mr-2 h-4 w-4" />Run due gift ending notices now
+            </Button>}
+
             {def.key === "generate-weekly-blog-article" ? (
               <div className="flex flex-wrap gap-2">
                 <Button

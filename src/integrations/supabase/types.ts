@@ -798,6 +798,42 @@ export type Database = {
           },
         ]
       }
+      gift_expiry_sends: {
+        Row: {
+          attempts: number
+          email_done_at: string | null
+          gift_id: string
+          inbox_done_at: string | null
+          lease_until: string | null
+          stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          email_done_at?: string | null
+          gift_id: string
+          inbox_done_at?: string | null
+          lease_until?: string | null
+          stage: string
+        }
+        Update: {
+          attempts?: number
+          email_done_at?: string | null
+          gift_id?: string
+          inbox_done_at?: string | null
+          lease_until?: string | null
+          stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_expiry_sends_gift_id_fkey"
+            columns: ["gift_id"]
+            isOneToOne: false
+            referencedRelation: "smarty_gifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       insights_inbox_sends: {
         Row: {
           sent_at: string
@@ -4556,6 +4592,13 @@ export type Database = {
       }
     }
     Functions: {
+      claim_gift_expiry_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          gift_id: string
+          stage: string
+        }[]
+      }
       claim_smarty_gift: {
         Args: { p_email: string; p_token: string; p_user: string }
         Returns: {

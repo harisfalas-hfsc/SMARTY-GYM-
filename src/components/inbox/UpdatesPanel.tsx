@@ -308,6 +308,7 @@ export function UpdatesPanel({ onUnread }: { onUnread?: (n: number) => void }) {
                       </Button>
                     )}
                     {n.kind === "account_welcome" && <Button asChild size="sm"><Link to="/pricing">Explore Premium memberships</Link></Button>}
+                    {n.kind === "gift_expiry" && <Button asChild size="sm"><Link to="/pricing">Explore Premium memberships</Link></Button>}
                     {n.kind === "lifetime_confirmation" && <Button asChild size="sm"><Link to="/smarty-workouts">Start exploring</Link></Button>}
                     {n.kind === "welcome" && (
                       <div className="mb-2 grid w-full gap-2 sm:grid-cols-2">
