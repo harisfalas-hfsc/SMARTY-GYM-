@@ -354,6 +354,8 @@
 - [x] Site published; app notification (38 accounts) and email (38 accepted) sent for the article from Admin, Blog
 
 ## All blog articles to the article standard (2027-01-01)
-- [ ] Every published article upgraded (verified PubMed sources, sub-sections, coaching perspective, conclusion), safety copy kept
-- [ ] Search details refreshed for every changed article; changed addresses sent to search engines
-- [x] Future articles: weekly and AI drafts rewritten when they miss the standard; showing an article from the list also optimises and notifies; Admin "Upgrade to article standard" for selected articles
+- [x] All 65 articles have H2/H3 sections, coaching perspective, comparison table, conclusion, linked publications and complete search details. 64 previous versions kept in safety copies; the existing strength article already met the standard.
+- [x] All 65 article addresses accepted by IndexNow. Live sitemap contains all 65 with updated dates; Google sitemap resubmission accepted, prior status showed zero errors/warnings. Established leg-extension article is indexed; the new strength article remains unknown to Google. Indexing/rankings are Google's decision, not guaranteed.
+- [x] Every article opened on desktop; three also checked on mobile with screenshots, no horizontal page overflow, reference sections, tables, canonicals, descriptions, cover sharing metadata and BlogPosting schema. 799 tests passed before the final no-source safeguards; final checks below.
+- [x] Future articles: weekly and AI drafts refuse deficient final attempts or unavailable research. Manual visible saves and Show actions enforce the structure and verify PubMed publications; hidden drafts remain editable and Upgrade to article standard is available. Search optimisation scans past 400 articles in bounded pages.
+- [x] Final safeguard suite: 799 tests pass, compilation OK. Actual mobile Admin rejected an incomplete visible article without saving or announcing it. Existing articles are live through stored content; future publishing safeguards need the next site publish.

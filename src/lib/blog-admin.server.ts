@@ -8,6 +8,7 @@ export async function draftBlogArticle(brief: { title?: string; about: string; k
   const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks, standardGaps } = await import("@/lib/blog/article-standard");
   const { researchArticle } = await import("@/lib/blog/research.server");
   const sources = await researchArticle([brief.title, brief.about, brief.keywords].filter(Boolean).join(". "));
+  if (!sources.length) throw new Error("No relevant publication could be verified. Try the research lookup again before creating the article.");
   const prompt = `You are the editorial writing assistant for SmartyGym, a complete online gym created by Sports Scientist Haris Falas. Write an evidence-based fitness article in Haris's expert, practical voice.
 
 EDITORIAL BRIEF — follow it exactly:
@@ -44,9 +45,8 @@ Respond with raw JSON only: {"title":"...","excerpt":"...","content":"<p>...</p>
     if (!c.title || !c.content) throw new Error("The AI returned an incomplete draft — please try again.");
     draft = { title: c.title.trim(), excerpt: (c.excerpt || c.title).trim(), content: keepVerifiedExternalLinks(validateAndFixLinks(c.content), sources.map((s) => s.url)) };
     const gaps = standardGaps(draft.content, { hasSources: sources.length > 0 });
-    if (!gaps.length) break;
+    if (!gaps.length) return draft;
     ask = `${prompt}\n\nYour previous draft missed the standard, fix every point: ${gaps.join("; ")}.`;
   }
-  if (!draft) throw new Error("The AI could not write the draft — please try again.");
-  return draft;
+  throw new Error("The draft did not meet the article standard. Please try again; nothing was published.");
 }

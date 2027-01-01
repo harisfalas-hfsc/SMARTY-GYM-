@@ -47,6 +47,13 @@ export const adminSaveBlogArticle = createServerFn({ method: "POST" })
     const { stripDashes } = await import("@/lib/blog/no-dashes");
     data = { ...data, title: stripDashes(data.title, "title"), excerpt: stripDashes(data.excerpt) };
     const content = stripDashes(validateAndFixLinks(data.content));
+    if (data.is_published) {
+      const { standardGaps } = await import("@/lib/blog/article-standard");
+      const { verifyPubmedLinks } = await import("@/lib/blog/research.server");
+      const gaps = standardGaps(content, { hasSources: true });
+      if (gaps.length) throw new Error(`Save as a draft and use Upgrade to article standard before publishing: ${gaps.join("; ")}.`);
+      await verifyPubmedLinks(content);
+    }
     const now = new Date().toISOString();
     const base = {
       title: data.title, excerpt: data.excerpt || null, content, category: data.category,
@@ -106,6 +113,17 @@ export const adminSetBlogVisibility = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await assertAdmin(context.userId);
     const now = new Date().toISOString();
+    if (data.visible) {
+      const { standardGaps } = await import("@/lib/blog/article-standard");
+      const { verifyPubmedLinks } = await import("@/lib/blog/research.server");
+      const { data: rows, error: readError } = await db.from("blog_articles").select("title,content").in("id", data.ids);
+      if (readError) throw new Error(readError.message);
+      for (const row of rows ?? []) {
+        const gaps = standardGaps(row.content, { hasSources: true });
+        if (gaps.length) throw new Error(`Upgrade to article standard before showing ${row.title}: ${gaps.join("; ")}.`);
+        await verifyPubmedLinks(row.content);
+      }
+    }
     if (data.visible) {
       await db.from("blog_articles").update({ published_at: now }).in("id", data.ids).is("published_at", null);
     }

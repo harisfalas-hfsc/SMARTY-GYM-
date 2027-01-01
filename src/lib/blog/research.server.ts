@@ -91,6 +91,19 @@ export function pubmedIdsIn(content: string): string[] {
   return [...new Set([...content.matchAll(/https?:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/(\d{5,9})/gi)].map((m) => m[1] ?? "").filter(Boolean))];
 }
 
+/** Manual publishing must not introduce nonexistent PubMed citations. A lookup failure leaves the draft unpublished. */
+export async function verifyPubmedLinks(content: string): Promise<void> {
+  const ids = pubmedIdsIn(content);
+  for (let offset = 0; offset < ids.length; offset += MAX_SOURCES) {
+    const batch = ids.slice(offset, offset + MAX_SOURCES);
+    const found = await sourcesForIds(batch);
+    const verified = new Set(found.flatMap((s) => pubmedIdsIn(s.url)));
+    if (batch.some((id) => !verified.has(id))) {
+      throw new Error("A PubMed reference could not be verified. Check its publication link before publishing; your draft can still be saved.");
+    }
+  }
+}
+
 /**
  * Sources for upgrading an existing article: the PubMed publications it already
  * links to, checked again, then new ones found for its subject. Numbered 1..n.

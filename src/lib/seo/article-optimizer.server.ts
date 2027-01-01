@@ -78,6 +78,31 @@ export function articleHash(a: Pick<ArticleRow, "title" | "excerpt" | "content">
   return contentHash(`${a.title}\n${a.excerpt ?? ""}\n${(a.content ?? "").slice(0, 20000)}`);
 }
 
+/** Scan small pages without a library-size cutoff or retaining the whole collection. */
+export async function readPendingArticles(db: DB, limit: number, slug?: string) {
+  const batch: ArticleRow[] = [];
+  let pendingCount = 0;
+  for (let offset = 0; ; ) {
+    let query = db.from("blog_articles")
+      .select("id,slug,title,excerpt,content,category,seo_content_hash")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false }).order("id", { ascending: false });
+    if (slug) query = query.eq("slug", slug);
+    const { data, error } = await query.range(offset, offset + 49);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as ArticleRow[];
+    if (!rows.length) break;
+    for (const row of rows) {
+      if (row.seo_content_hash === articleHash(row)) continue;
+      pendingCount++;
+      if (batch.length < limit) batch.push(row);
+    }
+    offset += rows.length;
+    if (slug) break;
+  }
+  return { batch, pendingCount };
+}
+
 async function acquireLease(db: DB): Promise<boolean> {
   const now = new Date();
   const until = new Date(now.getTime() + LEASE_MINUTES * 60_000).toISOString();
@@ -138,18 +163,7 @@ export async function optimizeArticles(
   }
 
   try {
-    let query = db
-      .from("blog_articles")
-      .select("id, slug, title, excerpt, content, category, seo_content_hash")
-      .eq("is_published", true)
-      .order("published_at", { ascending: false });
-    if (options.slug) query = query.eq("slug", options.slug);
-    const { data, error } = await query.limit(400);
-    if (error) throw new Error(error.message);
-
-    const rows = (data ?? []) as ArticleRow[];
-    const pending = rows.filter((r) => r.seo_content_hash !== articleHash(r));
-    const batch = pending.slice(0, limit);
+    const { batch, pendingCount } = await readPendingArticles(db, limit, options.slug);
 
     for (const article of batch) {
       try {
@@ -189,7 +203,7 @@ export async function optimizeArticles(
           return {
             status: "paused",
             optimized: slugs.length,
-            remaining: pending.length - slugs.length,
+            remaining: pendingCount - slugs.length,
             slugs,
             failures,
             summary: `AI optimization paused: ${message}`,
@@ -199,7 +213,7 @@ export async function optimizeArticles(
       }
     }
 
-    const remaining = Math.max(pending.length - slugs.length, 0);
+    const remaining = Math.max(pendingCount - slugs.length, 0);
     return {
       status: failures.length && !slugs.length ? "failed" : "ok",
       optimized: slugs.length,

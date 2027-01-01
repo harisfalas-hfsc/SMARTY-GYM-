@@ -218,6 +218,11 @@ export async function runWeeklyBlogArticle(
   const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks, standardGaps } = await import("@/lib/blog/article-standard");
   const { researchArticle } = await import("@/lib/blog/research.server");
   const sources = await researchArticle(hasBrief ? `${briefTitle} ${briefTopic}`.trim() : topic);
+  if (!sources.length) return {
+    status: "failed", changed: false,
+    summary: "No relevant publication could be verified; no article was published.",
+    failures: ["PubMed research returned no verified sources"],
+  };
 
   const briefBlock = hasBrief
     ? `EDITORIAL BRIEF — this is a commissioned article. Follow it exactly; ignore the generic topic inspiration.
@@ -306,8 +311,8 @@ RESPOND WITH EXACTLY THIS JSON FORMAT (no markdown, no code blocks, just raw JSO
         lastFailure = "AI returned an incomplete article";
         continue;
       }
-      // An article that misses the standard is written again; the last attempt is accepted as it is.
-      const gaps = attempt < 3 ? standardGaps(candidate.content, { hasSources: sources.length > 0 }) : [];
+      // Every attempt must pass, including the last one. Never publish a weak fallback.
+      const gaps = standardGaps(candidate.content, { hasSources: sources.length > 0 });
       if (gaps.length) {
         lastFailure = `Article below the standard: ${gaps.join("; ")}`;
         continue;
