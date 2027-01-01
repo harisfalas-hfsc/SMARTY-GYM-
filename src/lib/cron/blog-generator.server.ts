@@ -145,8 +145,9 @@ async function fetchWithTimeout(url: string, init: RequestInit, ms: number): Pro
 }
 
 /**
- * Writes and publishes one new Fitness article. Skips silently when an article
- * was already published in the last 6 days, so a retry can never double-post.
+ * Writes and publishes one new Fitness article. Skips silently when the weekly
+ * job itself already published one in the last 6 days, so a retry can never
+ * double-post. Articles created in Admin never count, however many there are.
  */
 export async function runWeeklyBlogArticle(
   db: DB,
@@ -170,6 +171,7 @@ export async function runWeeklyBlogArticle(
     const { data: recent } = await db
       .from("blog_articles")
       .select("title, created_at")
+      .eq("origin", "weekly")
       .gte("created_at", sinceIso)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -179,7 +181,7 @@ export async function runWeeklyBlogArticle(
       return {
         status: "skipped",
         changed: false,
-        summary: `An article was already published this week (“${row.title}”) — nothing to write.`,
+        summary: `The weekly article was already published this week (“${row.title}”). Nothing to write.`,
         failures,
       };
     }
@@ -377,6 +379,7 @@ RESPOND WITH EXACTLY THIS JSON FORMAT (no markdown, no code blocks, just raw JSO
     read_time: readTime,
     is_published: true,
     published_at: publishedAt,
+    origin: hasBrief || options.trigger === "manual" ? "commissioned" : "weekly",
   } as never);
 
   if (error) {

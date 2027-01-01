@@ -250,6 +250,7 @@ export type Database = {
           image_alt: string | null
           image_url: string | null
           is_published: boolean
+          origin: string
           published_at: string | null
           read_time: string | null
           seo_content_hash: string | null
@@ -276,6 +277,7 @@ export type Database = {
           image_alt?: string | null
           image_url?: string | null
           is_published?: boolean
+          origin?: string
           published_at?: string | null
           read_time?: string | null
           seo_content_hash?: string | null
@@ -301,6 +303,7 @@ export type Database = {
           image_alt?: string | null
           image_url?: string | null
           is_published?: boolean
+          origin?: string
           published_at?: string | null
           read_time?: string | null
           seo_content_hash?: string | null

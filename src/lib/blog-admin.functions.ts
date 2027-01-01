@@ -54,6 +54,7 @@ export const adminSaveBlogArticle = createServerFn({ method: "POST" })
       read_time: estimateReadTime(content), is_published: data.is_published, updated_at: now,
     };
     let slug: string;
+    let id = data.id ?? "";
     if (data.id) {
       const { data: prev } = await db.from("blog_articles").select("slug,published_at").eq("id", data.id).maybeSingle();
       if (!prev) throw new Error("Article not found");
@@ -68,11 +69,12 @@ export const adminSaveBlogArticle = createServerFn({ method: "POST" })
         if (!clash) break;
         slug = `${root}-${n}`;
       }
-      const { error } = await db.from("blog_articles").insert({
+      const { data: created, error } = await db.from("blog_articles").insert({
         ...base, slug, author_name: "Haris Falas", author_credentials: "Sports Scientist, CSCS",
-        author_id: context.userId, published_at: data.is_published ? now : null, created_at: now,
-      });
+        author_id: context.userId, published_at: data.is_published ? now : null, created_at: now, origin: "admin",
+      }).select("id").maybeSingle();
       if (error) throw new Error(error.message);
+      id = created?.id ?? "";
     }
     if (data.is_published) {
       try {
@@ -80,7 +82,17 @@ export const adminSaveBlogArticle = createServerFn({ method: "POST" })
         await submitToIndexNow([`/blog/${slug}`, "/blog"]);
       } catch { /* best effort */ }
     }
-    return { ok: true, slug };
+    return { ok: true, slug, id };
+  });
+
+/** Separate email and app notification for the chosen visible articles, one combined message. */
+export const adminAnnounceBlogArticles = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200), email: z.boolean(), inbox: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await assertAdmin(context.userId);
+    const { announceBlogArticles } = await import("@/lib/blog-announce.server");
+    return announceBlogArticles(db, data.ids, { email: data.email, inbox: data.inbox });
   });
 
 export const adminSetBlogVisibility = createServerFn({ method: "POST" })

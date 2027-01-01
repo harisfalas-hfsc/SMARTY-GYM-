@@ -334,6 +334,14 @@ export function UpdatesPanel({ onUnread }: { onUnread?: (n: number) => void }) {
                         })}
                       </div>
                     )}
+                    {n.kind === "blog" && n.dedupe_key?.startsWith("blog-publish:") && (
+                      <Link
+                        to="/blog"
+                        className="flex h-10 items-center rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground"
+                      >
+                        Read articles
+                      </Link>
+                    )}
                     {n.kind === "blog" && n.dedupe_key?.startsWith("blog:") && (
                       <Link
                         to="/blog/$slug"

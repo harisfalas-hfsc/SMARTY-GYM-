@@ -18,3 +18,5 @@
 - Coach allowance uses the service-owned completed generation ledger scoped to the authenticated user; administrator exemption is server-verified and public copy receives only the current numeric Admin Rules allowance. Why: saved copies and manual builds cannot consume Coach quota, and public pages never expose private settings.
 
 - Gift expiry notices use the existing hourly dispatcher and service-only gift_expiry_sends for leased, independent inbox/email completion; invitation email uses Resend with suppression and gift opt-out. Why: deleting inbox notices cannot resend them and membership invitations stay outside action-only email sending.
+
+- blog_articles.origin (weekly/commissioned/admin) decides article ownership: the weekly generator's repeat guard counts only weekly rows, the Sunday email job skips admin rows, and Admin Blog announcements go through blog-announce.server.ts with separate email/inbox channels and the shared per-member dedupe keys — why: Admin articles never block or double-send the scheduled jobs.

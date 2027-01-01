@@ -115,6 +115,71 @@ export function newArticleAnnouncement(slug: string, title: string, excerpt: str
   };
 }
 
+export type PublishedArticle = { slug: string; title: string; excerpt: string | null };
+
+const ARTICLE_TITLES_SHOWN = 10;
+
+/** Stable id for one set of articles, so the same selection is never announced twice. */
+export function articleSetKey(slugs: string[]): string {
+  const text = [...new Set(slugs)].sort().join("|");
+  let a = 2166136261;
+  let b = 5381;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619) >>> 0;
+    b = (Math.imul(b, 33) + c) >>> 0;
+  }
+  return `${a.toString(36)}${b.toString(36)}`;
+}
+
+/**
+ * Articles announced from Admin, Blog: one message for one or many articles.
+ * One article reuses the weekly article wording and keys, so a member can
+ * never receive the same article twice from the two paths.
+ */
+export function publishedArticlesAnnouncement(articles: PublishedArticle[]): WorkoutAnnouncement & { inboxDedupeKey: string } {
+  const unique = [...new Map(articles.map((a) => [a.slug, a])).values()];
+  const first = unique[0];
+  if (!first) throw new Error("No visible articles were selected");
+  if (unique.length === 1) {
+    return { ...newArticleAnnouncement(first.slug, first.title, first.excerpt ?? ""), inboxDedupeKey: `blog:${first.slug}` };
+  }
+  const key = articleSetKey(unique.map((a) => a.slug));
+  const shown = unique.slice(0, ARTICLE_TITLES_SHOWN).map((a) => a.title);
+  const rest = unique.length - shown.length;
+  return {
+    dedupeKey: `new-article-publish:${key}`,
+    inboxDedupeKey: `blog-publish:${key}`,
+    subject: `📰 ${unique.length} new articles on the SMARTYGYM blog`,
+    heading: "New Articles Published!",
+    body: `${unique.length} new articles have been added to the SMARTYGYM blog!`,
+    workoutName: shown.join("\n"),
+    ...(rest > 0 ? { supportingText: `And ${rest} more on the blog.` } : {}),
+    buttonLabel: "Read Articles",
+    buttonHref: `${SITE_URL}/blog`,
+  };
+}
+
+/** Where an article notice in the inbox opens. */
+export function articleAnnouncementDestination(key: string | null | undefined): { slug: string | null } | null {
+  if (key?.startsWith("blog-publish:")) return { slug: null };
+  if (key?.startsWith("blog:") && key.length > 5) return { slug: key.slice(5) };
+  return null;
+}
+
+export type ArticleAnnouncementResult = {
+  articles: number; inbox: number; emails: number; inboxRequested: boolean; emailRequested: boolean; disabled?: boolean; error?: string;
+};
+
+export function articleAnnouncementSummary(r: ArticleAnnouncementResult): string {
+  if (r.disabled) return "Blog article announcements are switched off in Cron jobs. Nothing was sent.";
+  const parts: string[] = [];
+  if (r.inboxRequested) parts.push(r.inbox ? `${r.inbox} app notification(s) sent` : "no new app notifications, everyone already had it");
+  if (r.emailRequested) parts.push(r.emails ? `${r.emails} email(s) accepted for sending` : "no new emails, everyone eligible already had it");
+  const text = `${r.articles} article(s): ${parts.join("; ")}.`;
+  return r.error ? `${text} Failed: ${r.error}` : text;
+}
+
 /** Manual admin broadcast: same branded email layout, any title/body. */
 export function adminBroadcastAnnouncement(title: string, body: string, stamp: string): WorkoutAnnouncement {
   return {
@@ -142,6 +207,6 @@ export function wantsAnnouncementEmail(
 ): boolean {
   if (dedupeKey.startsWith("new-workout:") || dedupeKey.startsWith("new-workout-publish:")) return preferences.email_new_workouts !== false;
   if (dedupeKey.startsWith("shared-workout:")) return preferences.email_shared_workouts !== false;
-  if (dedupeKey.startsWith("new-article:")) return preferences.email_new_articles !== false;
+  if (dedupeKey.startsWith("new-article:") || dedupeKey.startsWith("new-article-publish:")) return preferences.email_new_articles !== false;
   return true;
 }

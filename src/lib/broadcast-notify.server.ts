@@ -16,7 +16,7 @@ export async function notifyAll(
 }
 
 /** Same as notifyAll, returning the accounts that newly received it (used for push). */
-async function notifyAllIds(
+export async function notifyAllIds(
   db: DB,
   row: { kind: string; title: string; body: string; dedupeKey: string },
   exclude?: string,

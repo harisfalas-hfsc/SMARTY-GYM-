@@ -813,6 +813,13 @@
       "when": 1798704249522,
       "tag": "0115_gift_expiry_service_only_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1798827199921,
+      "tag": "0116_blog_article_origin",
+      "breakpoints": true
     }
   ]
 }

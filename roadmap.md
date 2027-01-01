@@ -340,3 +340,9 @@
 ## Optional pictures and efficient bulk workout documents
 - [x] Add picture choice to individual/selected/all Word and PDF controls; compress images and prepare/release one workout at a time without the old text-size cutoff.
 - [x] Actual signed-in phone-sized browser downloaded all 583 workouts in Word/PDF both with and without pictures, plus individual photo PDF; no browser errors. Both Word files have identical text and 583 headings; photo Word has 584 embedded images, 16.9 MB; PDF 23 MB. All 652 tests pass, preview build OK. Full photo collections take about four minutes here; physical phone delivery unverified, publish required. No records changed.
+
+## Blog article announcements from Admin (2027-01-01)
+- [x] Weekly article job ignores articles created in Admin; Sunday article email covers only automatic articles
+- [x] Separate email and app notification options in the article editor and for selected articles, one combined message, no repeats
+- [x] Tests, build and a check in the running Admin
+- Checked: 785 tests, build OK, review clean; Admin Blog options opened and cancelled on phone and desktop. No real announcement was sent.

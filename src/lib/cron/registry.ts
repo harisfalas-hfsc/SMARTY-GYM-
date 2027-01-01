@@ -22,6 +22,7 @@ export type CronJobKey =
   | "premium-welcome"
   | "generate-weekly-blog-article"
   | "blog-email-broadcast"
+  | "blog-article-announcement"
   | "workout-recovery"
   | "new-workout-announcement"
   | "shared-workout-announcement"
@@ -300,7 +301,7 @@ export const CRON_JOBS: CronJobDefinition[] = [
     key: "generate-weekly-blog-article",
     label: "Weekly blog article",
     description:
-      "Writes and publishes one brand-new Fitness article on the Blog every week, in the SmartyGym voice, with an SEO title, summary and internal links to real pages only. Titles used in the last 90 days are never repeated, and if an article was already published this week the job stops without posting a second one.",
+      "Writes and publishes one brand-new Fitness article on the Blog every week, in the SmartyGym voice, with an SEO title, summary and internal links to real pages only. Titles used in the last 90 days are never repeated, and if this job already published its article this week it stops without posting a second one. Articles you create yourself in Admin, Blog never stop it, however many there are.",
     timing: "weekly",
     timingNote: "Creation: once a week, on Sunday at the time set below (Cyprus time). The inbox notification and your admin report go out at this time. Member emails are sent by the separate “Blog article member email” job at its own time.",
     sends: [
@@ -331,7 +332,7 @@ export const CRON_JOBS: CronJobDefinition[] = [
     key: "blog-email-broadcast",
     label: "Blog article member email",
     description:
-      "Emails every member who keeps New article emails on about each blog article published in the last 8 days. Separate from article creation, so you choose when members receive the email. Each member receives each article once; already-emailed members are never emailed again.",
+      "Emails every member who keeps New article emails on about each automatically written blog article published in the last 8 days. Separate from article creation, so you choose when members receive the email. Each member receives each article once; already-emailed members are never emailed again. Articles you create in Admin, Blog are not included: send those from Admin, Blog.",
     timing: "weekly",
     timingNote:
       "Once a week, on Sunday at the time set below (Cyprus time) — 10:00 by default. Set it later than the article creation time so the new article is included.",
@@ -343,6 +344,21 @@ export const CRON_JOBS: CronJobDefinition[] = [
     runnable: true,
     weekday: 0,
     defaults: { enabled: true, hour: 10, minute: 0 },
+  },
+  {
+    key: "blog-article-announcement",
+    label: "Blog article announcement (Admin)",
+    description:
+      "For articles you create in Admin, Blog. Email and app notification are two separate choices, in the article editor and for selected articles. One article or many selected articles produce one combined message per member, sent right away. Only visible articles are announced, emails go to members who keep New article emails on, and a member who already received it is never sent it again. Separate from the weekly article and its Sunday email.",
+    timing: "continuous",
+    timingNote:
+      "Sent the moment you choose it in Admin, Blog. Each send has its own history entry with the number of articles, app notifications and emails accepted for sending.",
+    sends: [
+      { title: "New Article Published!", body: "One article: its title, summary and a Read Article button. Several articles: the count, their titles and a Read Articles button to the Blog. Same wording in app and email." },
+    ],
+    channels: ["member-email","in-app"], instant: true, timeEditable: false,
+    contentEditable: false,
+    defaults: { enabled: true, hour: 0, minute: 0 },
   },
   {
     key: "workout-recovery",

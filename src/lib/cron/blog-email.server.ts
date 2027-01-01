@@ -11,7 +11,8 @@ export interface BlogEmailResult {
 }
 
 /**
- * Sends the member email for every recently published blog article.
+ * Sends the member email for every recently published automatic article.
+ * Articles created in Admin, Blog are announced from there instead.
  * Runs separately from article creation (own day/time in Admin). Each member
  * gets each article once — repeats are blocked per article by broadcast dedupe.
  */
@@ -21,6 +22,7 @@ export async function runBlogEmailBroadcast(db: SupabaseClient, now = new Date()
     .from("blog_articles")
     .select("slug,title,excerpt,published_at")
     .eq("is_published", true)
+    .neq("origin", "admin")
     .gte("published_at", since)
     .order("published_at", { ascending: true })
     .limit(20);

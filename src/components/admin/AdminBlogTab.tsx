@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, EyeOff, FileDown, FileText, ImagePlus, Loader2, Pencil, Plus, Sparkles, Trash2, Upload, PenLine, ExternalLink } from "lucide-react";
+import { Bell, Eye, EyeOff, FileDown, Mail, FileText, ImagePlus, Loader2, Pencil, Plus, Sparkles, Trash2, Upload, PenLine, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { BlogRichEditor } from "./blog/BlogRichEditor";
 import { exportBlogPdf, exportBlogWord } from "@/lib/blog-export";
 import {
   adminDeleteBlogArticles, adminDraftBlogArticle, adminGenerateBlogCover, adminListBlogArticles,
-  adminSaveBlogArticle, adminSetBlogVisibility, adminUploadBlogCover, type AdminBlogArticle,
+  adminAnnounceBlogArticles, adminSaveBlogArticle, adminSetBlogVisibility, adminUploadBlogCover, type AdminBlogArticle,
 } from "@/lib/blog-admin.functions";
 
 type Draft = { id?: string; slug?: string; title: string; excerpt: string; content: string; category: string; image_url: string | null; image_alt: string | null; is_published: boolean; read_time?: string | null; published_at?: string | null };
@@ -28,6 +28,7 @@ export function AdminBlogTab() {
   const list = useServerFn(adminListBlogArticles);
   const save = useServerFn(adminSaveBlogArticle);
   const setVisibility = useServerFn(adminSetBlogVisibility);
+  const announce = useServerFn(adminAnnounceBlogArticles);
   const remove = useServerFn(adminDeleteBlogArticles);
   const draftAi = useServerFn(adminDraftBlogArticle);
   const coverAi = useServerFn(adminGenerateBlogCover);
@@ -43,6 +44,8 @@ export function AdminBlogTab() {
   const [brief, setBrief] = useState({ title: "", about: "", keywords: "" });
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
+  const [sendOnSave, setSendOnSave] = useState({ email: false, inbox: false });
+  const [confirmSend, setConfirmSend] = useState<null | { channel: "email" | "inbox"; ids: string[] }>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = () => list().then((r) => setRows(r.articles)).catch((e) => toast.error(String(e?.message ?? e)));
@@ -53,7 +56,23 @@ export function AdminBlogTab() {
     (!search.trim() || `${a.title} ${a.excerpt ?? ""} ${a.slug}`.toLowerCase().includes(search.trim().toLowerCase()))), [rows, search, status]);
   const targets = () => (rows ?? []).filter((a) => selected.has(a.id));
 
-  const open = (d: Draft) => { setEditing(d); setEditorKey(String(Date.now())); };
+  // A new or still hidden article announces itself when first made visible; an
+  // already visible one is only announced again when the switches are turned on.
+  const open = (d: Draft) => { setEditing(d); setEditorKey(String(Date.now())); setSendOnSave({ email: !d.is_published, inbox: !d.is_published }); };
+
+  const sendAnnouncement = async (ids: string[], channels: { email: boolean; inbox: boolean }) => {
+    const r = await announce({ data: { ids, ...channels } });
+    if (r.error || r.disabled) toast.error(r.summary); else toast.success(r.summary);
+  };
+
+  const doSend = async () => {
+    if (!confirmSend) return;
+    setBusy("send");
+    try {
+      await sendAnnouncement(confirmSend.ids, { email: confirmSend.channel === "email", inbox: confirmSend.channel === "inbox" });
+      setConfirmSend(null);
+    } catch (e: any) { toast.error(e?.message ?? "Could not send"); } finally { setBusy(null); }
+  };
 
   const exportFiles = async (format: "word" | "pdf", items: (Draft | AdminBlogArticle)[], name: string) => {
     if (busy) return;
@@ -129,10 +148,14 @@ export function AdminBlogTab() {
     if (editing.is_published && !editing.image_url) return toast.error("Add a cover picture before publishing");
     setBusy("save");
     try {
-      await save({ data: { id: editing.id, title: editing.title, excerpt: editing.excerpt, content: editing.content, category: editing.category, image_url: editing.image_url, image_alt: editing.image_alt, is_published: editing.is_published } });
+      const saved = await save({ data: { id: editing.id, title: editing.title, excerpt: editing.excerpt, content: editing.content, category: editing.category, image_url: editing.image_url, image_alt: editing.image_alt, is_published: editing.is_published } });
       toast.success(editing.is_published ? "Article saved and visible on the blog" : "Article saved as hidden");
       setEditing(null);
       await load();
+      if (editing.is_published && saved.id && (sendOnSave.email || sendOnSave.inbox)) {
+        try { await sendAnnouncement([saved.id], sendOnSave); }
+        catch (e: any) { toast.error(`The article is saved, but the announcement failed: ${e?.message ?? "please send it from the list"}`); }
+      }
     } catch (e: any) { toast.error(e?.message ?? "Could not save"); } finally { setBusy(null); }
   };
 
@@ -162,6 +185,8 @@ export function AdminBlogTab() {
         {selected.size > 0 && <>
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => void bulkVisibility([...selected], true)}><Eye className="mr-2 h-4 w-4" />Show</Button>
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => void bulkVisibility([...selected], false)}><EyeOff className="mr-2 h-4 w-4" />Hide</Button>
+          <Button variant="outline" size="sm" disabled={!!busy} onClick={() => setConfirmSend({ channel: "email", ids: [...selected] })}><Mail className="mr-2 h-4 w-4" />Email members</Button>
+          <Button variant="outline" size="sm" disabled={!!busy} onClick={() => setConfirmSend({ channel: "inbox", ids: [...selected] })}><Bell className="mr-2 h-4 w-4" />Send app notification</Button>
           <Button variant="outline" size="sm" disabled={!!busy} className="text-destructive" onClick={() => setConfirmDelete([...selected])}><Trash2 className="mr-2 h-4 w-4" />Delete</Button>
         </>}
       </div>
@@ -241,6 +266,18 @@ export function AdminBlogTab() {
                 <span className="text-sm"><strong>Visible on the blog</strong><span className="block text-xs text-muted-foreground">Off keeps it hidden as a draft.</span></span>
                 <Switch checked={editing.is_published} onCheckedChange={(v) => setEditing({ ...editing, is_published: v })} />
               </label>
+              {editing.is_published && (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-coach-line p-3">
+                    <span className="text-sm"><strong>Email members</strong><span className="block text-xs text-muted-foreground">Sent on Save to members with New article emails on. Never sent twice.</span></span>
+                    <Switch aria-label="Email members" checked={sendOnSave.email} onCheckedChange={(v) => setSendOnSave((p) => ({ ...p, email: v }))} />
+                  </label>
+                  <label className="flex items-center justify-between gap-3 rounded-xl border border-coach-line p-3">
+                    <span className="text-sm"><strong>Send app notification</strong><span className="block text-xs text-muted-foreground">Sent on Save to every account's inbox. Never sent twice.</span></span>
+                    <Switch aria-label="Send app notification" checked={sendOnSave.inbox} onCheckedChange={(v) => setSendOnSave((p) => ({ ...p, inbox: v }))} />
+                  </label>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Button variant="outline" disabled={!!busy} onClick={() => void exportFiles("word", [editing], editing.slug ?? "article")}><FileText className="mr-2 h-4 w-4" />Word</Button>
                 <Button variant="outline" disabled={!!busy} onClick={() => void exportFiles("pdf", [editing], editing.slug ?? "article")}><FileDown className="mr-2 h-4 w-4" />PDF</Button>
@@ -257,6 +294,11 @@ export function AdminBlogTab() {
         title={`Delete ${confirmDelete?.length ?? 0} article${confirmDelete?.length === 1 ? "" : "s"}?`}
         description="This removes them from the blog permanently. To keep an article but take it offline, hide it instead."
         confirmLabel="Delete" onConfirm={doDelete} />
+
+      <AppConfirmDialog open={!!confirmSend} onOpenChange={(o) => !o && setConfirmSend(null)} busy={busy === "send"}
+        title={confirmSend?.channel === "email" ? "Email members about the selected articles?" : "Send an app notification about the selected articles?"}
+        description={`${confirmSend?.ids.length ?? 0} selected. Only the visible ones are included, in one combined ${confirmSend?.channel === "email" ? "email to members with New article emails on" : "notification to every account"}. Anyone who already received it is skipped.`}
+        confirmLabel={confirmSend?.channel === "email" ? "Send email" : "Send notification"} onConfirm={doSend} />
     </div>
   );
 }
