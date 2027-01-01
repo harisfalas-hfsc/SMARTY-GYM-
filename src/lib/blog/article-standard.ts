@@ -15,7 +15,7 @@ export interface ArticleSource {
 
 export const ARTICLE_STANDARD = [
   "EDITORIAL AND SEO STANDARD (applies to every SmartyGym article):",
-  "- Choose one primary keyword phrase people really search for. Use it in the title, the first paragraph, one <h2> and the conclusion. Add 5 to 8 secondary keyword phrases, each used naturally and at most twice. Never stuff keywords.",
+  "- Choose one primary keyword phrase people really search for. Use it in the title, the first paragraph, one <h2> and the conclusion. Add 5 to 8 secondary keyword phrases, each used naturally and at most twice. Never stuff keywords. Write every keyword with normal capitalisation inside sentences (HIIT, not hiit).",
   "- Structure: a short introduction that states the question, then <h2> sections with <h3> sub-sections wherever a section covers several items, then a section titled \"The Coaching Perspective\" in Haris Falas's first-person voice, then a \"Conclusion\" that ends with one clear takeaway sentence in <strong>.",
   "- The Coaching Perspective explains how the subject is chosen and applied for a real person: goals, training history, physical capacity, exercise proficiency, equipment, schedule and recovery capacity. A simple, well designed plan with measurable progression beats a complicated one without structure.",
   "- Be evidence-based and balanced: say what the evidence shows and its limits (sample size, who was studied). Never claim that more volume, more fatigue or more complexity is automatically better. Where relevant, separate short-term sensations (pump, burn, soreness) from long-term adaptation.",
@@ -70,3 +70,47 @@ export function articleCitations(content: string): { name: string; url: string }
   }
   return out.slice(0, 30);
 }
+
+/**
+ * What an article still lacks against the standard. Empty means it complies.
+ * Used to decide which articles need an upgrade and to refuse a weak rewrite.
+ */
+export function standardGaps(content: string, opts: { hasSources: boolean }): string[] {
+  const gaps: string[] = [];
+  const h2 = [...content.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)].map((m) => (m[1] ?? "").replace(/<[^>]*>/g, "").trim());
+  if (/<h1[\s>]/i.test(content)) gaps.push("contains an <h1>");
+  if (h2.length < 4) gaps.push("fewer than 4 <h2> sections");
+  if (!/<h3[\s>]/i.test(content)) gaps.push("no <h3> sub-sections");
+  if (!h2.some((h) => /coaching perspective/i.test(h))) gaps.push("no Coaching Perspective section");
+  if (!h2.some((h) => /conclusion/i.test(h))) gaps.push("no Conclusion section");
+  if (opts.hasSources) {
+    if (!h2.some((h) => /^references$/i.test(h))) gaps.push("no References section");
+    if (!/<a\s[^>]*>\s*\[\d+\]\s*<\/a>/i.test(content)) gaps.push("no clickable citations beside the claims");
+  }
+  return gaps;
+}
+
+/** Internal addresses an article links to, so an upgrade can prove it kept them. */
+export function internalLinks(content: string): string[] {
+  const out = new Set<string>();
+  for (const m of content.matchAll(/<a\s+[^>]*?href=["']([^"']*)["']/gi)) {
+    const href = (m[1] ?? "").trim();
+    if (href.startsWith("/")) out.add(href.replace(/\/+$/, "") || "/");
+    else if (/^https?:\/\/(www\.)?smartygym\.com/i.test(href)) out.add(href.replace(/^https?:\/\/(www\.)?smartygym\.com/i, "").replace(/\/+$/, "") || "/");
+  }
+  return [...out];
+}
+
+export const wordCount = (html: string) => html.replace(/<[^>]*>/g, " ").split(/\s+/).filter(Boolean).length;
+
+/** Instructions for bringing an existing article up to the standard without replacing it. */
+export const UPGRADE_RULES = [
+  "THIS IS AN UPGRADE OF A PUBLISHED ARTICLE, NOT A NEW ARTICLE:",
+  "- Keep the subject, the position it takes, its correct facts and its existing section topics. Keep the wording of existing <h2> headings that are good search phrases, and keep the opening answer if it is already direct.",
+  "- Keep every existing internal link (an href starting with / or https://smartygym.com) exactly as it is, in a sentence where it fits.",
+  "- Expand thin sections, add <h3> sub-sections, add the Coaching Perspective and the Conclusion, and add a comparison <table> when the article compares methods, options or tools.",
+  "- Remove any statistic, study name or numeric claim that the verified sources below do not support. Established training principles may stay without a citation, worded as principles.",
+  "- The first paragraph answers the reader's question directly in two or three sentences and contains the primary keyword.",
+  "- Length: 1400 to 2000 words. HTML only: <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <table>, <thead>, <tbody>, <tr>, <th>, <td>, <a>. No <h1>. Never use em dashes or en dashes.",
+  "- Where injury, pain, surgery or rehabilitation is involved, tell readers to follow their doctor's or physiotherapist's clearance.",
+].join("\n");

@@ -236,6 +236,48 @@ export type Database = {
         }
         Relationships: []
       }
+      blog_article_revisions: {
+        Row: {
+          article_id: string
+          content: string
+          created_at: string
+          excerpt: string | null
+          id: string
+          reason: string
+          sources_used: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          article_id: string
+          content: string
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          reason?: string
+          sources_used?: number
+          title: string
+        }
+        Update: {
+          article_id?: string
+          content?: string
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          reason?: string
+          sources_used?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blog_article_revisions_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "blog_articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blog_articles: {
         Row: {
           author_credentials: string

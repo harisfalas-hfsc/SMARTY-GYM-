@@ -111,7 +111,27 @@ export const adminSetBlogVisibility = createServerFn({ method: "POST" })
     }
     const { error } = await db.from("blog_articles").update({ is_published: data.visible, updated_at: now }).in("id", data.ids);
     if (error) throw new Error(error.message);
+    if (data.visible) {
+      // Showing an article gives it the same search details and search engine notice as saving it visible.
+      try {
+        const { data: shown } = await db.from("blog_articles").select("slug").in("id", data.ids);
+        const { optimizeArticles } = await import("@/lib/seo/article-optimizer.server");
+        await optimizeArticles(db);
+        const { submitToIndexNow } = await import("@/lib/seo/indexnow.server");
+        await submitToIndexNow([...(shown ?? []).map((r: { slug: string }) => `/blog/${r.slug}`), "/blog"]);
+      } catch { /* best effort: the weekly search job picks up anything left */ }
+    }
     return { ok: true, count: data.ids.length };
+  });
+
+/** Brings one article up to the article standard (verified sources, structure, coaching perspective), keeping a safety copy. */
+export const adminUpgradeBlogArticle = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = await assertAdmin(context.userId);
+    const { upgradeArticleToStandard } = await import("@/lib/blog/upgrade.server");
+    return upgradeArticleToStandard(db, data.id, { force: true, announceToSearch: true });
   });
 
 export const adminDeleteBlogArticles = createServerFn({ method: "POST" })

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, Eye, EyeOff, FileDown, Mail, FileText, ImagePlus, Loader2, Pencil, Plus, Sparkles, Trash2, Upload, PenLine, ExternalLink } from "lucide-react";
+import { Bell, Eye, EyeOff, FileDown, Mail, FileText, ImagePlus, Loader2, Pencil, Plus, Sparkles, Trash2, Upload, PenLine, ExternalLink, GraduationCap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { BlogRichEditor } from "./blog/BlogRichEditor";
 import { exportBlogPdf, exportBlogWord } from "@/lib/blog-export";
 import {
   adminDeleteBlogArticles, adminDraftBlogArticle, adminGenerateBlogCover, adminListBlogArticles,
-  adminAnnounceBlogArticles, adminSaveBlogArticle, adminSetBlogVisibility, adminUploadBlogCover, type AdminBlogArticle,
+  adminAnnounceBlogArticles, adminSaveBlogArticle, adminSetBlogVisibility, adminUpgradeBlogArticle, adminUploadBlogCover, type AdminBlogArticle,
 } from "@/lib/blog-admin.functions";
 
 type Draft = { id?: string; slug?: string; title: string; excerpt: string; content: string; category: string; image_url: string | null; image_alt: string | null; is_published: boolean; read_time?: string | null; published_at?: string | null };
@@ -30,6 +30,7 @@ export function AdminBlogTab() {
   const setVisibility = useServerFn(adminSetBlogVisibility);
   const announce = useServerFn(adminAnnounceBlogArticles);
   const remove = useServerFn(adminDeleteBlogArticles);
+  const upgrade = useServerFn(adminUpgradeBlogArticle);
   const draftAi = useServerFn(adminDraftBlogArticle);
   const coverAi = useServerFn(adminGenerateBlogCover);
   const upload = useServerFn(adminUploadBlogCover);
@@ -46,6 +47,7 @@ export function AdminBlogTab() {
   const [confirmDelete, setConfirmDelete] = useState<string[] | null>(null);
   const [sendOnSave, setSendOnSave] = useState({ email: false, inbox: false });
   const [confirmSend, setConfirmSend] = useState<null | { channel: "email" | "inbox"; ids: string[] }>(null);
+  const [confirmUpgrade, setConfirmUpgrade] = useState<string[] | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = () => list().then((r) => setRows(r.articles)).catch((e) => toast.error(String(e?.message ?? e)));
@@ -93,6 +95,26 @@ export function AdminBlogTab() {
       toast.success(show ? "Visible on the blog" : "Hidden from the blog");
       await load();
     } catch (e: any) { toast.error(e?.message ?? "Could not update"); } finally { setBusy(null); }
+  };
+
+  // One article at a time: each takes about a minute, and a refused rewrite leaves its article untouched.
+  const doUpgrade = async () => {
+    if (!confirmUpgrade) return;
+    const ids = confirmUpgrade;
+    setConfirmUpgrade(null);
+    let done = 0;
+    const problems: string[] = [];
+    for (const [i, id] of ids.entries()) {
+      setBusy(`Upgrading article ${i + 1} of ${ids.length}`);
+      try {
+        const r = await upgrade({ data: { id } });
+        if (r.status === "upgraded") done += 1; else problems.push(`${r.slug}: ${r.detail}`);
+      } catch (e: any) { problems.push(e?.message ?? "Could not upgrade"); }
+    }
+    setBusy(null);
+    if (done) toast.success(`${done} article${done === 1 ? "" : "s"} upgraded to the article standard`);
+    if (problems.length) toast.error(`Left unchanged: ${problems.join(" | ")}`);
+    await load();
   };
 
   const doDelete = async () => {
@@ -187,6 +209,7 @@ export function AdminBlogTab() {
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => void bulkVisibility([...selected], false)}><EyeOff className="mr-2 h-4 w-4" />Hide</Button>
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => setConfirmSend({ channel: "email", ids: [...selected] })}><Mail className="mr-2 h-4 w-4" />Email members</Button>
           <Button variant="outline" size="sm" disabled={!!busy} onClick={() => setConfirmSend({ channel: "inbox", ids: [...selected] })}><Bell className="mr-2 h-4 w-4" />Send app notification</Button>
+          <Button variant="outline" size="sm" disabled={!!busy} onClick={() => setConfirmUpgrade([...selected])}><GraduationCap className="mr-2 h-4 w-4" />{busy?.startsWith("Upgrading") ? busy : "Upgrade to article standard"}</Button>
           <Button variant="outline" size="sm" disabled={!!busy} className="text-destructive" onClick={() => setConfirmDelete([...selected])}><Trash2 className="mr-2 h-4 w-4" />Delete</Button>
         </>}
       </div>
@@ -294,6 +317,11 @@ export function AdminBlogTab() {
         title={`Delete ${confirmDelete?.length ?? 0} article${confirmDelete?.length === 1 ? "" : "s"}?`}
         description="This removes them from the blog permanently. To keep an article but take it offline, hide it instead."
         confirmLabel="Delete" onConfirm={doDelete} />
+
+      <AppConfirmDialog open={!!confirmUpgrade} onOpenChange={(o) => !o && setConfirmUpgrade(null)}
+        title={`Upgrade ${confirmUpgrade?.length ?? 0} article${confirmUpgrade?.length === 1 ? "" : "s"} to the article standard?`}
+        description="Each article keeps its title, address, picture and date. Its text is rewritten with sub-sections, a coaching perspective, a conclusion and citations to real PubMed publications only. A safety copy of the current text is kept. This takes about a minute per article."
+        confirmLabel="Upgrade" onConfirm={doUpgrade} />
 
       <AppConfirmDialog open={!!confirmSend} onOpenChange={(o) => !o && setConfirmSend(null)} busy={busy === "send"}
         title={confirmSend?.channel === "email" ? "Email members about the selected articles?" : "Send an app notification about the selected articles?"}

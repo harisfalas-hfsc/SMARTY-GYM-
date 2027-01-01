@@ -5,7 +5,7 @@ export type BlogDraft = { title: string; excerpt: string; content: string };
 
 /** Writes an unsaved article draft from the administrator's brief. Never publishes. */
 export async function draftBlogArticle(brief: { title?: string; about: string; keywords?: string }): Promise<BlogDraft> {
-  const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks } = await import("@/lib/blog/article-standard");
+  const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks, standardGaps } = await import("@/lib/blog/article-standard");
   const { researchArticle } = await import("@/lib/blog/research.server");
   const sources = await researchArticle([brief.title, brief.about, brief.keywords].filter(Boolean).join(". "));
   const prompt = `You are the editorial writing assistant for SmartyGym, a complete online gym created by Sports Scientist Haris Falas. Write an evidence-based fitness article in Haris's expert, practical voice.
@@ -24,20 +24,29 @@ ${sourcesInstruction(sources)}
 
 Respond with raw JSON only: {"title":"...","excerpt":"...","content":"<p>...</p>"}`;
   const { generateResponse, PaymentRequiredError, RateLimitError } = await import("@lovable.dev/ai-gateway");
-  let text = "";
-  try {
-    const res = await generateResponse({ model: "openai/gpt-6-astra", instructions: "Respond with valid JSON only.", input: prompt });
-    text = (res.output ?? []).flatMap((o: any) => (o.type === "message" ? o.content ?? [] : [])).filter((c: any) => c.type === "output_text").map((c: any) => c.text).join("");
-  } catch (e) {
-    if (e instanceof PaymentRequiredError) throw new Error("AI credits are used up — add credits to keep writing with AI.");
-    if (e instanceof RateLimitError) throw new Error("AI is busy right now — please try again in a minute.");
-    console.error("blog draft failed", e);
-    throw new Error("The AI could not write the draft — please try again.");
-  }
-  text = text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-  let c: Partial<BlogDraft>;
-  try { c = JSON.parse(text) as Partial<BlogDraft>; } catch { throw new Error("The AI returned an unreadable draft — please try again."); }
-  if (!c.title || !c.content) throw new Error("The AI returned an incomplete draft — please try again.");
   const { validateAndFixLinks } = await import("@/lib/cron/blog-generator.server");
-  return { title: c.title.trim(), excerpt: (c.excerpt || c.title).trim(), content: keepVerifiedExternalLinks(validateAndFixLinks(c.content), sources.map((s) => s.url)) };
+  // A draft that misses the article standard is written once more, with the missing parts named.
+  let draft: BlogDraft | null = null;
+  for (let attempt = 1, ask = prompt; attempt <= 2; attempt++) {
+    let text = "";
+    try {
+      const res = await generateResponse({ model: "openai/gpt-6-astra", instructions: "Respond with valid JSON only.", input: ask });
+      text = (res.output ?? []).flatMap((o: any) => (o.type === "message" ? o.content ?? [] : [])).filter((c: any) => c.type === "output_text").map((c: any) => c.text).join("");
+    } catch (e) {
+      if (e instanceof PaymentRequiredError) throw new Error("AI credits are used up — add credits to keep writing with AI.");
+      if (e instanceof RateLimitError) throw new Error("AI is busy right now — please try again in a minute.");
+      console.error("blog draft failed", e);
+      throw new Error("The AI could not write the draft — please try again.");
+    }
+    text = text.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    let c: Partial<BlogDraft>;
+    try { c = JSON.parse(text) as Partial<BlogDraft>; } catch { throw new Error("The AI returned an unreadable draft — please try again."); }
+    if (!c.title || !c.content) throw new Error("The AI returned an incomplete draft — please try again.");
+    draft = { title: c.title.trim(), excerpt: (c.excerpt || c.title).trim(), content: keepVerifiedExternalLinks(validateAndFixLinks(c.content), sources.map((s) => s.url)) };
+    const gaps = standardGaps(draft.content, { hasSources: sources.length > 0 });
+    if (!gaps.length) break;
+    ask = `${prompt}\n\nYour previous draft missed the standard, fix every point: ${gaps.join("; ")}.`;
+  }
+  if (!draft) throw new Error("The AI could not write the draft — please try again.");
+  return draft;
 }

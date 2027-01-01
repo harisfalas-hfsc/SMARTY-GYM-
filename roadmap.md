@@ -352,3 +352,8 @@
 - [x] Article page shows tables on phones; cited publications added to article structured data
 - [x] Same standard for weekly, on-demand and Admin AI articles, with PubMed-verified sources only
 - [x] Site published; app notification (38 accounts) and email (38 accepted) sent for the article from Admin, Blog
+
+## All blog articles to the article standard (2027-01-01)
+- [ ] Every published article upgraded (verified PubMed sources, sub-sections, coaching perspective, conclusion), safety copy kept
+- [ ] Search details refreshed for every changed article; changed addresses sent to search engines
+- [x] Future articles: weekly and AI drafts rewritten when they miss the standard; showing an article from the list also optimises and notifies; Admin "Upgrade to article standard" for selected articles

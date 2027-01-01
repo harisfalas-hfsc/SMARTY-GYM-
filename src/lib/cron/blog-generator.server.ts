@@ -215,7 +215,7 @@ export async function runWeeklyBlogArticle(
   const topic = pool[Math.floor(Math.random() * pool.length)] ?? "progressive overload done properly";
 
   // Real publications found on PubMed: the writer may cite these and nothing else.
-  const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks } = await import("@/lib/blog/article-standard");
+  const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks, standardGaps } = await import("@/lib/blog/article-standard");
   const { researchArticle } = await import("@/lib/blog/research.server");
   const sources = await researchArticle(hasBrief ? `${briefTitle} ${briefTopic}`.trim() : topic);
 
@@ -304,6 +304,12 @@ RESPOND WITH EXACTLY THIS JSON FORMAT (no markdown, no code blocks, just raw JSO
       const candidate = JSON.parse(text) as { title?: string; excerpt?: string; content?: string };
       if (!candidate.title || !candidate.content) {
         lastFailure = "AI returned an incomplete article";
+        continue;
+      }
+      // An article that misses the standard is written again; the last attempt is accepted as it is.
+      const gaps = attempt < 3 ? standardGaps(candidate.content, { hasSources: sources.length > 0 }) : [];
+      if (gaps.length) {
+        lastFailure = `Article below the standard: ${gaps.join("; ")}`;
         continue;
       }
       parsed = {

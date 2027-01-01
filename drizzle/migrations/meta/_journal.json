@@ -820,6 +820,13 @@
       "when": 1798827199921,
       "tag": "0116_blog_article_origin",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1798828668468,
+      "tag": "0117_blog_article_revisions",
+      "breakpoints": true
     }
   ]
 }
