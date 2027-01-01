@@ -77,6 +77,11 @@ export const adminSaveBlogArticle = createServerFn({ method: "POST" })
       id = created?.id ?? "";
     }
     if (data.is_published) {
+      // Same search optimisation as the automatic articles; only runs when the text changed.
+      try {
+        const { optimizeArticles } = await import("@/lib/seo/article-optimizer.server");
+        await optimizeArticles(db, { slug });
+      } catch { /* best effort */ }
       try {
         const { submitToIndexNow } = await import("@/lib/seo/indexnow.server");
         await submitToIndexNow([`/blog/${slug}`, "/blog"]);

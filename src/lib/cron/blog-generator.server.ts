@@ -211,15 +211,18 @@ export async function runWeeklyBlogArticle(
     ? (options.config?.content?.lines ?? []).map((l) => String(l).trim()).filter(Boolean)
     : [];
   const pool = [...TOPICS, ...extraTopics];
-  const hints = [...pool]
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 5)
-    .join(", ");
+  // One subject per article, so its scientific sources can be looked up first.
+  const topic = pool[Math.floor(Math.random() * pool.length)] ?? "progressive overload done properly";
+
+  // Real publications found on PubMed: the writer may cite these and nothing else.
+  const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks } = await import("@/lib/blog/article-standard");
+  const { researchArticle } = await import("@/lib/blog/research.server");
+  const sources = await researchArticle(hasBrief ? `${briefTitle} ${briefTopic}`.trim() : topic);
 
   const briefBlock = hasBrief
     ? `EDITORIAL BRIEF — this is a commissioned article. Follow it exactly; ignore the generic topic inspiration.
 ${briefTitle ? `- Title keywords / angle: ${briefTitle}\n` : ""}${briefTopic ? `- Subject keywords and scope: ${briefTopic}\n` : ""}Build the title from the title keywords and cover precisely the subject described above. Stay evidence-based, and where the subject touches injury, surgery or rehabilitation, include a clear note that readers must follow their doctor's or physiotherapist's clearance before training.`
-    : `TOPIC INSPIRATION (pick one or combine): ${hints}`;
+    : `TOPIC: ${topic}`;
 
   const prompt = `You are the editorial writing assistant for SmartyGym, a complete online gym created by Sports Scientist Haris Falas. Write a comprehensive, SEO-optimized blog article for the "Fitness" category in Haris's expert, practical voice. The finished article is published under his name and must reflect his sports-science knowledge and more than 25 years of fitness-industry experience.
 
@@ -233,14 +236,14 @@ ${
 REQUIREMENTS:
 1. Write a unique, engaging title (under 60 characters if possible)
 2. Write an SEO-optimized excerpt (under 160 characters) summarizing the article
-3. Write the full article body in HTML format (800-1200 words)
-4. Use <h2> tags for section headings (4-6 sections)
+3. Write the full article body in HTML format (1200-1800 words)
+4. Use <h2> tags for section headings (5-8 sections) and <h3> tags for sub-sections
 5. Use <p> tags for paragraphs
 6. Include <ul> and <li> for any lists
 7. Use <strong> for emphasis on key terms
 8. Include at least 3 of these internal links naturally within the content:
 ${SUGGESTED_LINKS.map((l) => `  ${l}`).join("\n")}
-9. Make content evidence-based, citing studies or scientific principles where relevant
+9. Make content evidence-based, following the SCIENTIFIC SOURCES rules below exactly
 10. Write in a professional but accessible tone
 11. Do NOT include the title as an H1 in the content, it is displayed separately
 12. NEVER use em dashes (—) or en dashes (–) anywhere. Use commas, periods or colons instead.
@@ -250,6 +253,10 @@ ${VALID_PATHS.map((p) => `  ${p}`).join("\n")}
   /blog/[slug] — for linking to another SmartyGym article (only if you know the exact slug)
 
 Any link not on this list will be removed automatically.
+
+${ARTICLE_STANDARD}
+
+${sourcesInstruction(sources)}
 
 AUTHOR CONTEXT: Written by Haris Falas, Sports Scientist with CSCS certification and 20+ years experience.
 
@@ -321,7 +328,7 @@ RESPOND WITH EXACTLY THIS JSON FORMAT (no markdown, no code blocks, just raw JSO
     };
   }
 
-  const content = validateAndFixLinks(parsed.content);
+  const content = keepVerifiedExternalLinks(validateAndFixLinks(parsed.content), sources.map((s) => s.url));
   const slug = generateSlug(parsed.title);
 
   const { data: existing } = await db

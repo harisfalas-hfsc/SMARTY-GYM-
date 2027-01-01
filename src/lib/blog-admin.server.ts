@@ -5,15 +5,22 @@ export type BlogDraft = { title: string; excerpt: string; content: string };
 
 /** Writes an unsaved article draft from the administrator's brief. Never publishes. */
 export async function draftBlogArticle(brief: { title?: string; about: string; keywords?: string }): Promise<BlogDraft> {
+  const { ARTICLE_STANDARD, sourcesInstruction, keepVerifiedExternalLinks } = await import("@/lib/blog/article-standard");
+  const { researchArticle } = await import("@/lib/blog/research.server");
+  const sources = await researchArticle([brief.title, brief.about, brief.keywords].filter(Boolean).join(". "));
   const prompt = `You are the editorial writing assistant for SmartyGym, a complete online gym created by Sports Scientist Haris Falas. Write an evidence-based fitness article in Haris's expert, practical voice.
 
 EDITORIAL BRIEF — follow it exactly:
 ${brief.title ? `- Working title: ${brief.title}\n` : ""}- What the article is about: ${brief.about}
 ${brief.keywords ? `- Keywords to cover naturally: ${brief.keywords}\n` : ""}
-REQUIREMENTS: title under 60 characters; excerpt under 160 characters; HTML body 800-1200 words using <h2> (4-6 sections), <p>, <ul>/<li>, <strong>; no <h1>. Where injury or rehabilitation is involved, tell readers to follow their doctor's or physiotherapist's clearance. Include at least 3 natural internal links from:
+REQUIREMENTS: title under 60 characters; excerpt under 160 characters; HTML body 1200-1800 words using <h2> (5-8 sections), <h3> sub-sections, <p>, <ul>/<li>, <strong>; no <h1>. Never use em dashes or en dashes. Where injury or rehabilitation is involved, tell readers to follow their doctor's or physiotherapist's clearance. Include at least 3 natural internal links from:
 ${SUGGESTED_LINKS.map((l) => `  ${l}`).join("\n")}
 ONLY use these internal paths:
 ${VALID_PATHS.join(", ")}
+
+${ARTICLE_STANDARD}
+
+${sourcesInstruction(sources)}
 
 Respond with raw JSON only: {"title":"...","excerpt":"...","content":"<p>...</p>"}`;
   const { generateResponse, PaymentRequiredError, RateLimitError } = await import("@lovable.dev/ai-gateway");
@@ -32,5 +39,5 @@ Respond with raw JSON only: {"title":"...","excerpt":"...","content":"<p>...</p>
   try { c = JSON.parse(text) as Partial<BlogDraft>; } catch { throw new Error("The AI returned an unreadable draft — please try again."); }
   if (!c.title || !c.content) throw new Error("The AI returned an incomplete draft — please try again.");
   const { validateAndFixLinks } = await import("@/lib/cron/blog-generator.server");
-  return { title: c.title.trim(), excerpt: (c.excerpt || c.title).trim(), content: validateAndFixLinks(c.content) };
+  return { title: c.title.trim(), excerpt: (c.excerpt || c.title).trim(), content: keepVerifiedExternalLinks(validateAndFixLinks(c.content), sources.map((s) => s.url)) };
 }

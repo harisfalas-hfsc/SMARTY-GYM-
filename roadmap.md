@@ -346,3 +346,9 @@
 - [x] Separate email and app notification options in the article editor and for selected articles, one combined message, no repeats
 - [x] Tests, build and a check in the running Admin
 - Checked: 785 tests, build OK, review clean; Admin Blog options opened and cancelled on phone and desktop. No real announcement was sent.
+
+## Strength training methods article and article standard (2027-01-01)
+- [x] Article written from the eight verified publications, saved and visible at /blog/strength-training-methods-what-actually-works with cover, search details, FAQ and citation data
+- [x] Article page shows tables on phones; cited publications added to article structured data
+- [x] Same standard for weekly, on-demand and Admin AI articles, with PubMed-verified sources only
+- [ ] Publish the site, then send the email and app notification for the article

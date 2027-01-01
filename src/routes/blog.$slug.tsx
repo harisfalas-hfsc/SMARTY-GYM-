@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 
 import { faqSchema, parseStoredFaq } from "@/lib/seo/faq";
+import { articleCitations } from "@/lib/blog/article-standard";
 import {
   BLOG_AUTHOR_BIO,
   BLOG_AUTHOR_BYLINE,
@@ -179,6 +180,12 @@ export const Route = createFileRoute("/blog/$slug")({
                     }
                   : {}),
                 author: blogAuthorSchema(a.author_name),
+                ...(() => {
+                  const cited = articleCitations(a.content ?? "");
+                  return cited.length
+                    ? { citation: cited.map((c) => ({ "@type": "ScholarlyArticle", name: c.name, url: c.url })) }
+                    : {};
+                })(),
                 ...(byHaris ? { creator: { "@id": blogAuthorSchema(a.author_name)["@id"] } } : {}),
                 publisher: {
                   "@type": "Organization",
@@ -320,7 +327,7 @@ function ArticleDetail() {
           </div>
 
           <div
-            className="max-w-none text-[15px] leading-7 text-foreground [&_a]:font-medium [&_a]:text-primary [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:sm:text-2xl [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_li]:mb-1.5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-4 [&_strong]:font-semibold [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5"
+            className="max-w-none text-[15px] leading-7 text-foreground [&_a]:font-medium [&_a]:text-primary [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:sm:text-2xl [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_li]:mb-1.5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-4 [&_strong]:font-semibold [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol_a]:break-words [&_table]:my-6 [&_table]:block [&_table]:w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-sm [&_table]:leading-6 [&_td]:min-w-[9.5rem] [&_td]:border [&_td]:border-border [&_td]:p-2.5 [&_td]:align-top [&_th]:min-w-[9.5rem] [&_th]:border [&_th]:border-border [&_th]:bg-accent/10 [&_th]:p-2.5 [&_th]:text-left [&_th]:align-top [&_th]:font-semibold"
             dangerouslySetInnerHTML={{ __html: safeHtml }}
           />
 
