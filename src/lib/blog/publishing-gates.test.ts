@@ -19,6 +19,12 @@ describe("blog publishing safeguards", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
     await expect(verifyPubmedLinks('<a href="https://pubmed.ncbi.nlm.nih.gov/99999999/">[1]</a>')).rejects.toThrow("could not be verified");
   });
+  it("does not require research or a lookup for a personal article with no PubMed links", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    await expect(verifyPubmedLinks("<p>My coaching experience helps me choose a simple plan for each person.</p>")).resolves.toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+  });
   it("accepts a manual reference only with readable publication details and an abstract", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(url.includes("esummary")
       ? JSON.stringify({ result: { "37414459": { title: "Resistance training prescription", authors: [{ name: "Currier BS" }], pubdate: "2023", fulljournalname: "British Journal of Sports Medicine" } } })

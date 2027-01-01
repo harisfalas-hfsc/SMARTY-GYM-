@@ -34,9 +34,12 @@ describe("article standard for every blog article", () => {
     expect(withSource).toMatch(/never cite, link or name any other study/);
   });
 
-  it("asks every article for keywords, headings, coaching perspective, a table and no advertising, without long dashes", () => {
+  it("keeps the search and coaching approach without forcing tables into every topic", () => {
     for (const part of ["primary keyword", "<h3>", "The Coaching Perspective", "<table>", "No advertising"]) expect(ARTICLE_STANDARD).toContain(part);
     expect(ARTICLE_STANDARD + sourcesInstruction([source])).not.toMatch(/[—–]/);
+    expect(ARTICLE_STANDARD).toContain("Tables are optional, never a default");
+    expect(ARTICLE_STANDARD).toContain("central question genuinely compares alternatives");
+    expect(ARTICLE_STANDARD).toContain("Do not invent comparisons");
   });
 
   it("lists linked publications once each for search engines, not citation markers or own pages", () => {

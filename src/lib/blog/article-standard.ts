@@ -19,7 +19,7 @@ export const ARTICLE_STANDARD = [
   "- Structure: a short introduction that states the question, then <h2> sections with <h3> sub-sections wherever a section covers several items, then a section titled \"The Coaching Perspective\" in Haris Falas's first-person voice, then a \"Conclusion\" that ends with one clear takeaway sentence in <strong>.",
   "- The Coaching Perspective explains how the subject is chosen and applied for a real person: goals, training history, physical capacity, exercise proficiency, equipment, schedule and recovery capacity. A simple, well designed plan with measurable progression beats a complicated one without structure.",
   "- Be evidence-based and balanced: say what the evidence shows and its limits (sample size, who was studied). Never claim that more volume, more fatigue or more complexity is automatically better. Where relevant, separate short-term sensations (pump, burn, soreness) from long-term adaptation.",
-  "- When the article compares methods, options or tools, include one HTML <table> with a <thead> header row and a <tbody>.",
+  "- Tables are optional, never a default. Include an HTML <table> only when the article's central question genuinely compares alternatives side by side and a table makes that comparison clearer. For explanations, exercise guides, personal reflections and practical advice, use paragraphs or lists instead. Do not invent comparisons or add a summary table just to fill a template. A useful table has a <thead> header row and a <tbody>.",
   "- Position SmartyGym as valuing evidence-based training, professional coaching, intelligent programme design and long-term progression. No advertising language and no calls to subscribe.",
 ].join("\n");
 
@@ -108,7 +108,7 @@ export const UPGRADE_RULES = [
   "THIS IS AN UPGRADE OF A PUBLISHED ARTICLE, NOT A NEW ARTICLE:",
   "- Keep the subject, the position it takes, its correct facts and its existing section topics. Keep the wording of existing <h2> headings that are good search phrases, and keep the opening answer if it is already direct.",
   "- Keep every existing internal link (an href starting with / or https://smartygym.com) exactly as it is, in a sentence where it fits.",
-  "- Expand thin sections, add <h3> sub-sections, add the Coaching Perspective and the Conclusion, and add a comparison <table> when the article compares methods, options or tools.",
+  "- Expand thin sections, add <h3> sub-sections, add the Coaching Perspective and the Conclusion. Tables are optional: only retain or add one when the article's central question is a genuine side-by-side comparison and the table helps the reader. Never add a table to an explanatory guide or invent a comparison.",
   "- Remove any statistic, study name or numeric claim that the verified sources below do not support. Established training principles may stay without a citation, worded as principles.",
   "- The first paragraph answers the reader's question directly in two or three sentences and contains the primary keyword.",
   "- Length: 1400 to 2000 words. HTML only: <h2>, <h3>, <p>, <ul>, <ol>, <li>, <strong>, <table>, <thead>, <tbody>, <tr>, <th>, <td>, <a>. No <h1>. Never use em dashes or en dashes.",
