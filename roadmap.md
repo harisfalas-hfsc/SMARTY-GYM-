@@ -351,4 +351,4 @@
 - [x] Article written from the eight verified publications, saved and visible at /blog/strength-training-methods-what-actually-works with cover, search details, FAQ and citation data
 - [x] Article page shows tables on phones; cited publications added to article structured data
 - [x] Same standard for weekly, on-demand and Admin AI articles, with PubMed-verified sources only
-- [ ] Publish the site, then send the email and app notification for the article
+- [x] Site published; app notification (38 accounts) and email (38 accepted) sent for the article from Admin, Blog
